@@ -50,7 +50,16 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
   /// [Transaction] on save.
   final Transaction? existing;
 
-  const AddTransactionScreen({super.key, this.initialDirection, this.existing});
+  /// Opens the form with "What is it?" already set to Lent / Borrowed, for an
+  /// incoming transaction the user is marking as a loan from the review deck.
+  final bool startAsLoan;
+
+  const AddTransactionScreen({
+    super.key,
+    this.initialDirection,
+    this.existing,
+    this.startAsLoan = false,
+  });
   @override
   ConsumerState<AddTransactionScreen> createState() =>
       _AddTransactionScreenState();
@@ -148,6 +157,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             : e.repaysLoan
                 ? _Kind.repay
                 : _Kind.normal;
+    if (widget.startAsLoan && e != null) _kind = _Kind.start;
     _loanId = e != null && e.repaysLoan ? e.loanId : null;
     // Loans may still be loading when the form opens.
     _loans = ref.read(loansStreamProvider).valueOrNull ?? const [];

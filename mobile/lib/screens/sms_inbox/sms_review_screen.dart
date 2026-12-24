@@ -16,6 +16,7 @@ import '../../widgets/receipt_field.dart';
 import '../../widgets/text_input_dialog.dart';
 import '../../widgets/aeris_toast.dart';
 import '../../widgets/ds.dart';
+import '../transactions/add_transaction_screen.dart';
 
 class SmsReviewScreen extends ConsumerStatefulWidget {
   const SmsReviewScreen({super.key});
@@ -249,6 +250,23 @@ class _SmsReviewScreenState extends ConsumerState<SmsReviewScreen> {
     );
   }
 
+  /// Opens the full form straight on "Lent" (money out) or "Borrowed" (money
+  /// in), so the user doesn't have to hunt for the loan option afterwards.
+  void _openLoanEdit(Transaction txn) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddTransactionScreen(
+          existing: txn.copyWith(
+            categoryId: _catFor(txn),
+            merchant: _merchantFor(txn),
+          ),
+          startAsLoan: true,
+        ),
+      ),
+    );
+  }
+
   Future<void> _showMerchantEditor(Transaction txn) async {
     // promptText() owns the controller, so it survives the dialog's exit
     // animation (disposing it inline used to crash with "used after disposed").
@@ -409,6 +427,7 @@ class _SmsReviewScreenState extends ConsumerState<SmsReviewScreen> {
                               onIgnore: () =>
                                   _deckIgnore(context, pending.first),
                               onEdit: () => _openFullEdit(pending.first),
+                              onLend: () => _openLoanEdit(pending.first),
                               onMerchantTap: () =>
                                   _showMerchantEditor(pending.first),
                             )
@@ -1268,6 +1287,7 @@ class _ReviewDeck extends StatelessWidget {
   final ValueChanged<String> onAccept;
   final VoidCallback onIgnore;
   final VoidCallback onEdit;
+  final VoidCallback onLend;
   final VoidCallback onMerchantTap;
 
   const _ReviewDeck({
@@ -1280,6 +1300,7 @@ class _ReviewDeck extends StatelessWidget {
     required this.onAccept,
     required this.onIgnore,
     required this.onEdit,
+    required this.onLend,
     required this.onMerchantTap,
   });
 
@@ -1473,6 +1494,16 @@ class _ReviewDeck extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 6),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: onLend,
+            icon: const Icon(Ph.handCoins),
+            label: Text(txn.isCredit ? 'Borrowed' : 'Lent to someone'),
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44)),
+          ),
+        ),
         Center(
           child: TextButton(
             onPressed: onEdit,
