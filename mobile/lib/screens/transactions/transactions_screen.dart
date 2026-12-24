@@ -4,17 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/routes.dart';
+import '../../core/tab_request.dart';
 import '../../core/theme.dart';
 import '../../models/category.dart';
 import '../../models/loan.dart';
 import '../../models/transaction.dart';
 import '../../providers/accounts_provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/budgets_provider.dart';
 import '../../providers/loans_provider.dart';
 import '../../providers/privacy_provider.dart';
 import '../../providers/transactions_provider.dart';
-import '../../services/export_service.dart';
 import '../../services/search_query.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/ds.dart';
@@ -58,7 +57,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   double? _minAmount;
   double? _maxAmount;
   DateTimeRange? _dateRange;
-  bool _exporting = false;
   final ScrollController _scroll = ScrollController();
   int _visible = 50;
   int _lastCount = 0;
@@ -104,25 +102,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _filterAcct = null;
       });
 
-  Future<void> _export() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final txns = ref.read(transactionsStreamProvider).valueOrNull ?? const [];
-    final budgets = ref.read(budgetsStreamProvider).valueOrNull ?? const [];
-    if (txns.isEmpty) {
-      messenger.showToast(
-          const SnackBar(content: Text('No transactions to export yet.')));
-      return;
-    }
-    setState(() => _exporting = true);
-    try {
-      await ExportService.instance.buildAndShare(txns: txns, budgets: budgets);
-    } catch (e) {
-      messenger.showToast(SnackBar(content: Text('Export failed: $e')));
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
-
   /// Removable chips for what's filtered beyond the quick row.
   List<(String, VoidCallback)> _activeChips() => [
         if (_filterCat != null)
@@ -157,7 +136,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(amountHiddenProvider);
-    final tk = context.tk;
     final chips = _activeChips();
 
     final page = Scaffold(
@@ -172,24 +150,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               CollapsingHeader(
                 title: 'Activity',
                 collapsed: collapsed,
-                actions: [
-                  if (_tab == 0) ...[
-                    IconButton(
-                      icon: Icon(Ph.downloadSimple, size: 20, color: tk.t2),
-                      tooltip: 'Import statement',
-                      onPressed: () => Navigator.pushNamed(
-                          context, AppRoutes.importStatement),
-                    ),
-                    const SizedBox(width: 4),
-                    _ExportPill(busy: _exporting, onTap: _export),
-                  ],
-                ],
               ),
               // ── Transactions · Lent · Subscriptions ─────────────
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: DsSegmented(
-                  labels: const ['Transactions', 'Lent', 'Subscriptions'],
+                  labels: const ['Transactions', 'Money lent', 'Subscriptions'],
                   index: _tab,
                   height: 44,
                   onChanged: (i) => setState(() => _tab = i),
@@ -491,43 +457,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 }
 
-// ── "Export" outline pill ─────────────────────────────────────
-class _ExportPill extends StatelessWidget {
-  final bool busy;
-  final VoidCallback onTap;
-  const _ExportPill({required this.busy, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final tk = context.tk;
-    return Material(
-      color: tk.surface,
-      shape: StadiumBorder(
-          side: tk.isDark ? BorderSide(color: tk.hair) : BorderSide.none),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: busy ? null : onTap,
-        child: Container(
-          height: 40,
-          padding: const EdgeInsets.fromLTRB(12, 0, 14, 0),
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20), boxShadow: tk.shadow),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            busy
-                ? const RisingLoader(width: 18)
-                : Icon(Ph.export, size: 18, color: tk.t1),
-            const SizedBox(width: 6),
-            Text('Export',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600, color: tk.t1)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Category cell in the filter sheet / category picker ───────
 class _CatPick extends StatelessWidget {
   final ExpenseCategory category;
   final bool selected;

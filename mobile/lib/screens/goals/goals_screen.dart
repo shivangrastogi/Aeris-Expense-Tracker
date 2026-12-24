@@ -128,7 +128,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       DsRow(
         leading: BadgeTile(icon: PhFill.flame, tint: tk.warn),
         title: '$current-day streak',
-        sub: 'Best: $best days · open daily to keep it alive',
+        sub: 'Best: $best ${best == 1 ? 'day' : 'days'} · open daily to keep it alive',
       ),
     ]);
   }

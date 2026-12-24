@@ -1,6 +1,5 @@
 import '../../widgets/sms_disclosure.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,7 +28,10 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/transaction_tile.dart';
 import '../../widgets/aeris_toast.dart';
 import '../../utils/motion.dart';
+import '../../core/tab_request.dart';
 import '../../widgets/ds.dart';
+import '../../widgets/intro_rise.dart';
+import '../../widgets/my_avatar.dart';
 
 // Home dashboard ids the "Customize dashboard" screen can hide.
 const kHomeCardForecast = 'forecast';
@@ -45,7 +47,7 @@ bool _heroCounted = false;
 // ── Home Screen ──────────────────────────────────────────────
 //
 // Three zones: this month (hero + where it went), one "needs attention"
-// card, and recent activity. Goals, Aeris World and widgets live on the Me
+// card, and recent activity. Goals, Rewards and widgets live on the Me
 // tab, so Home stays short and the important number is the loudest thing.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -84,6 +86,7 @@ class HomeScreen extends ConsumerWidget {
                 final money = <Widget>[
                   const _HeroCard(),
                   const _SetupCard(),
+                  const _AddWaysCard(),
                   if (!hidden.contains(kHomeCardBalances))
                     const _BalancesCard(),
                 ];
@@ -107,10 +110,16 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   const _RecentActivitySection(),
                 ];
+                // Cards rise into place once, when the app opens.
+                var riseN = 0;
+                Widget rise(Widget w) =>
+                    w is SizedBox ? w : IntroRise(index: riseN++, child: w);
+                final moneyR = money.map(rise).toList();
+                final storyR = story.map(rise).toList();
                 // Tablets / unfolded foldables: two columns side by side.
                 final wide = box.maxWidth >= 760;
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + NavClearance.of(context)),
                   children: [
                     _Greeting(collapsed: collapsed),
                     const SizedBox(height: 8),
@@ -118,20 +127,20 @@ class HomeScreen extends ConsumerWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: Column(children: money)),
+                          Expanded(child: Column(children: moneyR)),
                           const SizedBox(width: 20),
                           // Its first item is a 16 dp gap; drop it so both
                           // columns start level.
                           Expanded(
                               child: Column(
-                                  children: story.first is SizedBox
-                                      ? story.skip(1).toList()
-                                      : story)),
+                                  children: storyR.first is SizedBox
+                                      ? storyR.skip(1).toList()
+                                      : storyR)),
                         ],
                       )
                     else ...[
-                      ...money,
-                      ...story,
+                      ...moneyR,
+                      ...storyR,
                     ],
                   ],
                 );
@@ -225,7 +234,7 @@ class _Greeting extends ConsumerWidget {
           padding: const EdgeInsets.only(right: 150),
           child: Row(children: [
             GestureDetector(
-              onTap: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+              onTap: () => rootTabRequest.value = 3,
               child: _ProfileAvatar(profile: profile, initials: who.initials),
             ),
             const SizedBox(width: 12),
@@ -274,18 +283,43 @@ class _Header extends ConsumerWidget {
     final tk = context.tk;
     final d = reduceMotion(context) ? Duration.zero : Mo.standard;
 
-    return AnimatedContainer(
-      duration: d,
-      curve: Mo.curve,
+    // The bar's background is drawn on its own layer that ignores touches:
+    // otherwise, while it is transparent, it still caught taps meant for the
+    // greeting's profile picture underneath.
+    return SizedBox(
       height: _kHomeBarH,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: collapsed ? tk.bg : tk.bg.withValues(alpha: 0),
-        border: Border(
-            bottom: BorderSide(
-                color: collapsed ? tk.hair : tk.hair.withValues(alpha: 0))),
-      ),
-      child: Row(
+      child: Stack(children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedContainer(
+              duration: d,
+              curve: Mo.curve,
+              decoration: BoxDecoration(
+                color: collapsed ? tk.bg : tk.bg.withValues(alpha: 0),
+                border: Border(
+                    bottom: BorderSide(
+                        color: collapsed
+                            ? tk.hair
+                            : tk.hair.withValues(alpha: 0))),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _headerRow(context, ref, profile, who, hidden, pendingSms,
+              riskyBudget, d),
+        )),
+      ]),
+    );
+  }
+
+  Widget _headerRow(BuildContext context, WidgetRef ref, UserProfile? profile,
+      ({String name, String initials}) who, bool hidden, bool pendingSms,
+      bool riskyBudget, Duration d) {
+    final tk = context.tk;
+    return Row(
         children: [
           Expanded(
             child: IgnorePointer(
@@ -299,8 +333,7 @@ class _Header extends ConsumerWidget {
                   curve: Mo.curve,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.editProfile),
+                    onTap: () => rootTabRequest.value = 3,
                     child: Row(children: [
                       _ProfileAvatar(
                           profile: profile, initials: who.initials, size: 32),
@@ -338,14 +371,21 @@ class _Header extends ConsumerWidget {
             },
           ),
           const SizedBox(width: 6),
-          RoundIconButton(
-            icon: Ph.sparkle,
-            tooltip: 'Ask Aeris',
-            onTap: () => Navigator.pushNamed(context, AppRoutes.assistant),
+          // Your animated avatar: tap it to ask AERIS.
+          Tooltip(
+            message: 'Ask AERIS',
+            child: Semantics(
+              button: true,
+              label: 'Ask AERIS',
+              child: InkResponse(
+                radius: 26,
+                onTap: () => Navigator.pushNamed(context, AppRoutes.assistant),
+                child: const MyAvatar(size: 44),
+              ),
+            ),
           ),
         ],
-      ),
-    );
+      );
   }
 }
 
@@ -599,32 +639,39 @@ class _BudgetStatus extends ConsumerWidget {
               height: 18 / 13,
               fontWeight: FontWeight.w600,
               fontFeatures: const [FontFeature.tabularFigures()]),
-          child: Row(children: [
-            Expanded(
-              child: over
-                  ? Row(children: [
-                      Icon(PhFill.warningCircle, size: 15, color: tk.onHero),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                            'Over by ${formatRupees(-left, compact: true)} of '
-                            '${formatRupees(total, compact: true)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                      ),
-                    ])
-                  : Text(
-                      '${formatRupees(left, compact: true)} left of '
-                      '${formatRupees(total, compact: true)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-            ),
-            if (!over)
-              Text(
-                  '${formatRupees(perDay, compact: true)}/day · '
-                  '${daysLeft == 1 ? 'last day' : '$daysLeft days'}',
-                  maxLines: 1),
-          ]),
+          child: Builder(builder: (context) {
+            final leftText = over
+                ? Row(children: [
+                    Icon(PhFill.warningCircle, size: 15, color: tk.onHero),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                          'Over by ${formatRupees(-left, compact: true)} of '
+                          '${formatRupees(total, compact: true)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                  ])
+                : Text(
+                    '${formatRupees(left, compact: true)} left of '
+                    '${formatRupees(total, compact: true)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis);
+            final pace = Text(
+                '${formatRupees(perDay, compact: true)}/day for '
+                '${daysLeft == 1 ? 'the last day' : '$daysLeft more days'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis);
+            // Both facts on one line when they fit, otherwise the second drops
+            // to its own line. Nothing is cut off, at any width or text size.
+            return Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 2,
+              children: [leftText, if (!over) pace],
+            );
+          }),
         ),
       ]),
     );
@@ -649,7 +696,6 @@ class _MomentumCard extends ConsumerWidget {
     final profile = ref.watch(userProfileProvider).asData?.value;
     final streak = ref.watch(gamificationProvider.select((g) => g.liveStreak));
     final goals = ref.watch(goalsStreamProvider).asData?.value ?? const [];
-    final projection = ref.watch(projectionProvider);
     if (analytics == null) return const SizedBox.shrink();
 
     // Savings: income recorded in the range, else the profile's monthly
@@ -670,50 +716,33 @@ class _MomentumCard extends ConsumerWidget {
     final goal = open.isNotEmpty ? open.first : null;
 
     final tk = context.tk;
-    const months = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ];
+    // Only show what we actually know. "Kept" needs an income (optional), so
+    // without one it is left out instead of showing an empty dash.
+    final keptStat = rate == null
+        ? null
+        : _Stat(
+            label: saved >= 0 ? 'Kept this month' : 'Overspent',
+            value: formatIncome(saved.abs(), compact: true),
+            sub: '${(rate.abs() * 100).clamp(0, 999).toStringAsFixed(0)}% of income',
+            color: saved < 0 ? tk.bad : null,
+            onTap: () => Navigator.pushNamed(context, AppRoutes.insights),
+          );
 
     return AerisCard(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const SectionTitle('Momentum'),
+        const SectionTitle('Streak & goals'),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (keptStat != null) ...[
+            Expanded(child: keptStat),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: _Stat(
-              label: 'Saved',
-              value: rate == null
-                  ? '—'
-                  : '${(rate * 100).clamp(-999, 100).toStringAsFixed(0)}%',
-              sub: rate == null
-                  ? (noData && income > 0 ? 'No spends yet' : 'Add income')
-                  : saved >= 0
-                      ? '${formatIncome(saved, compact: true)} kept'
-                      : '${formatIncome(-saved, compact: true)} over',
-              color: rate != null && rate < 0 ? tk.bad : null,
-              onTap: () => Navigator.pushNamed(context,
-                  income <= 0 ? AppRoutes.editProfile : AppRoutes.insights),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _Stat(
-              label: 'Streak',
+              label: 'Daily streak',
               value: '$streak',
-              sub: streak == 1 ? 'day' : 'days',
+              sub: streak == 1 ? 'day in a row' : 'days in a row',
               onTap: () => _showStreakSheet(context),
             ),
           ),
@@ -722,53 +751,14 @@ class _MomentumCard extends ConsumerWidget {
             child: _Stat(
               label: 'Goal',
               value: goal == null
-                  ? '—'
+                  ? 'None yet'
                   : '${(goal.progress * 100).toStringAsFixed(0)}%',
-              sub: goal == null ? 'Set one' : goal.title,
+              sub: goal == null ? 'Tap to set one' : goal.title,
               progress: goal?.progress,
               onTap: () => Navigator.pushNamed(context, AppRoutes.goals),
             ),
           ),
         ]),
-        if (projection != null) ...[
-          const SizedBox(height: 14),
-          // Future-you: where today's saving pace lands you.
-          Semantics(
-            button: true,
-            child: InkWell(
-              onTap: () => Navigator.pushNamed(context, AppRoutes.netWorth),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.only(top: 12),
-                decoration: BoxDecoration(
-                    border: Border(top: BorderSide(color: tk.hair))),
-                child: Row(children: [
-                  Icon(Ph.trendUp, size: 18, color: tk.acc),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(
-                            text:
-                                'At ${formatRupees(projection.perMonth, compact: true)}/month you\'ll have '),
-                        TextSpan(
-                            text: formatRupees(projection.value, compact: true),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(
-                            text:
-                                ' by ${months[projection.by.month]} ${projection.by.year}'),
-                      ]),
-                      style: TextStyle(
-                          fontSize: 13, height: 18 / 13, color: tk.t1),
-                    ),
-                  ),
-                  Icon(Ph.arrowRight, size: 16, color: tk.t2),
-                ]),
-              ),
-            ),
-          ),
-        ],
       ]),
     );
   }
@@ -917,8 +907,8 @@ void _showStreakSheet(BuildContext context) {
             const SizedBox(height: 12),
             Text(
               noSpendCount == 0
-                  ? 'No-spend days earn +10 Aura each — they show up here.'
-                  : '$noSpendCount no-spend day${noSpendCount == 1 ? '' : 's'} in the last 7 days · +${noSpendCount * 10} Aura',
+                  ? 'No-spend days earn +10 points each — they show up here.'
+                  : '$noSpendCount no-spend day${noSpendCount == 1 ? '' : 's'} in the last 7 days · +${noSpendCount * 10} points',
               style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -936,13 +926,13 @@ void _showStreakSheet(BuildContext context) {
                         final aura = notifier.checkIn();
                         ScaffoldMessenger.of(ctx).showToast(SnackBar(
                           content: Text(aura > 0
-                              ? 'Checked in · +$aura Aura'
+                              ? 'Checked in · +$aura points'
                               : 'Already checked in today'),
                           duration: const Duration(seconds: 2),
                         ));
                       },
                 child:
-                    Text(done ? 'Checked in today ✓' : 'Check in · +15 Aura'),
+                    Text(done ? 'Checked in today ✓' : 'Check in · +15 points'),
               ),
             ),
           ]),
@@ -1116,10 +1106,10 @@ class _SetupCardState extends ConsumerState<_SetupCard>
         () => NotificationIntake.instance.openSettings()
       ),
       (
-        s.income,
-        Ph.briefcase,
-        'Add your monthly income',
-        () => Navigator.pushNamed(context, AppRoutes.editProfile)
+        s.background,
+        Ph.batteryCharging,
+        'Allow background run',
+        () => NotificationIntake.instance.openBatterySettings()
       ),
       (
         s.budget,
@@ -1174,7 +1164,9 @@ class _SetupCardState extends ConsumerState<_SetupCard>
                     child: const Text('Hide')),
               ]),
             ),
-            for (final (done, icon, title, onTap) in steps)
+            // Only what's still to do: finished steps just add scroll.
+            for (final (done, icon, title, onTap)
+                in steps.where((st) => !st.$1))
               InkWell(
                 onTap: done ? null : onTap,
                 child: Container(
@@ -1321,7 +1313,7 @@ class _BalancesCard extends ConsumerWidget {
           type: MaterialType.transparency,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SectionTitle('Balances',
+            SectionTitle('Account balances',
                 note: accounts.isNotEmpty ? 'from bank SMS' : null,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4)),
             for (var i = 0; i < rows.length; i++) ...[
@@ -1480,8 +1472,6 @@ class _AttentionSlot extends ConsumerStatefulWidget {
 }
 
 class _AttentionSlotState extends ConsumerState<_AttentionSlot> {
-  int _index = 0;
-
   @override
   Widget build(BuildContext context) {
     // Over-budget is a calendar-month question, not the selected range.
@@ -1491,7 +1481,6 @@ class _AttentionSlotState extends ConsumerState<_AttentionSlot> {
     final hidden = ref.watch(gamificationProvider.select((g) => g.hiddenCards));
     final checkin = ref.watch(gamificationProvider.select(
         (g) => (loaded: g.loaded, done: g.checkedInOn(DateTime.now()))));
-    final tk = context.tk;
 
     // Everything that wants the user, most urgent first: over budget ›
     // budgets at risk this week › today's check-in › the month forecast.
@@ -1503,65 +1492,30 @@ class _AttentionSlotState extends ConsumerState<_AttentionSlot> {
                 (p.willExceed && (p.daysUntilExceed ?? 99) <= 7))
             .length ??
         0;
-    final cards = <Widget>[
-      if (analytics != null &&
-          _overBudget(budgets, analytics.byCategory).isNotEmpty)
-        const _OverBudgetCard(),
-      if (showForecast && risky > 0) const _ForecastStrip(),
-      if (checkin.loaded && !checkin.done && !hidden.contains(kHomeCardCheckin))
-        const _CheckinStrip(),
-      if (showForecast && risky == 0) const _ForecastStrip(),
-    ];
-    if (cards.isEmpty) return const SizedBox.shrink();
-    final i = _index % cards.length;
-    void step(int by) {
-      HapticFeedback.selectionClick();
-      setState(() => _index = (i + by) % cards.length);
-    }
+    // Only things that need the user, most urgent first, and only ONE at a
+    // time so the page stays calm: over budget, then budgets about to break,
+    // then today's check-in.
+    final over = analytics != null &&
+        _overBudget(budgets, analytics.byCategory).isNotEmpty;
+    final Widget? card = over
+        ? const _OverBudgetCard()
+        : (showForecast && risky > 0)
+            ? const _ForecastStrip()
+            : (checkin.loaded &&
+                    !checkin.done &&
+                    !hidden.contains(kHomeCardCheckin))
+                ? const _CheckinStrip()
+                : null;
+    if (card == null) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 0, 8),
-          child: Row(children: [
-            const Expanded(child: Overline('Needs attention')),
-            // "1 of 3": tap (or swipe the card) for the next one.
-            if (cards.length > 1)
-              Semantics(
-                button: true,
-                label: 'Item ${i + 1} of ${cards.length}. Show next.',
-                excludeSemantics: true,
-                child: InkWell(
-                  onTap: () => step(1),
-                  borderRadius: BorderRadius.circular(Rad.chip),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('${i + 1} of ${cards.length}',
-                          style: Ts.label.copyWith(color: tk.t2)),
-                      const SizedBox(width: 2),
-                      Icon(Ph.caretRight, size: 14, color: tk.t2),
-                    ]),
-                  ),
-                ),
-              ),
-          ]),
+          child: Overline(over || risky > 0 ? 'Needs attention' : 'Today'),
         ),
-        GestureDetector(
-          onHorizontalDragEnd: cards.length < 2
-              ? null
-              : (d) {
-                  final v = d.primaryVelocity ?? 0;
-                  if (v.abs() > 200) step(v < 0 ? 1 : cards.length - 1);
-                },
-          child: AnimatedSwitcher(
-            duration: reduceMotion(context) ? Duration.zero : Mo.standard,
-            switchInCurve: Mo.curve,
-            child: KeyedSubtree(key: ValueKey(i), child: cards[i]),
-          ),
-        ),
+        card,
       ]),
     );
   }
@@ -1662,7 +1616,7 @@ class _CheckinStrip extends ConsumerWidget {
                 Text(
                   checkedIn
                       ? 'See you tomorrow'
-                      : 'Daily check-in · +${15 + bonus} Aura',
+                      : 'Daily check-in · +${15 + bonus} points',
                   style: TextStyle(
                       fontSize: 12,
                       color: AerisColors.muted(context),
@@ -1683,7 +1637,7 @@ class _CheckinStrip extends ConsumerWidget {
                     final newStreak =
                         ref.read(gamificationProvider).checkinStreak;
                     ScaffoldMessenger.of(context).showToast(SnackBar(
-                      content: Text('+$awarded Aura · $newStreak-day streak'),
+                      content: Text('+$awarded points · $newStreak-day streak'),
                       duration: const Duration(seconds: 2),
                     ));
                   }
@@ -1876,6 +1830,51 @@ class _FirstRunCard extends StatelessWidget {
           ),
         ]),
       ]),
+    );
+  }
+}
+
+// ── "Add your first expense": every way to add, in plain sight ─────────
+/// Press-and-hold on "+" is invisible, so most people never find Voice, Scan
+/// and Quick add. Until there are a few transactions this card lists them.
+/// Always in the tree (an empty box otherwise) so siblings keep stable slots.
+class _AddWaysCard extends ConsumerWidget {
+  const _AddWaysCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(
+        transactionsStreamProvider.select((a) => a.valueOrNull?.length));
+    if (count == null || count >= 3) return const SizedBox.shrink();
+    final tk = context.tk;
+
+    Widget way(IconData icon, String label, String route, {Object? args}) =>
+        ActionChip(
+          avatar: Icon(icon, size: 18, color: tk.acc),
+          label: Text(label),
+          onPressed: () => Navigator.pushNamed(context, route, arguments: args),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: AerisCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Add your first expense',
+              style: Ts.title.copyWith(color: tk.t1)),
+          const SizedBox(height: 4),
+          Text('Pick whichever is easiest for you.',
+              style: Ts.bodyS.copyWith(color: tk.t2)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            way(Ph.microphone, 'Speak it', AppRoutes.voice),
+            way(Ph.lightning, 'Type a sentence', AppRoutes.quickAdd),
+            way(Ph.scan, 'Scan a receipt', AppRoutes.screenshot),
+            way(Ph.plus, 'Enter manually', AppRoutes.addTxn,
+                args: TxnDirection.debit),
+          ]),
+        ]),
+      ),
     );
   }
 }

@@ -12,6 +12,7 @@ import '../screens/transactions/screenshot_import_screen.dart';
 import '../screens/transactions/transactions_screen.dart';
 import '../screens/transactions/statement_import_screen.dart';
 import '../screens/profile/about_screen.dart';
+import '../screens/profile/help_screen.dart';
 import '../screens/profile/account_screen.dart';
 import '../screens/profile/categories_screen.dart';
 import '../screens/profile/edit_profile_screen.dart';
@@ -62,6 +63,7 @@ class AppRoutes {
   static const account = '/settings/account';
   static const categories = '/settings/categories';
   static const about = '/settings/about';
+  static const help = '/settings/help';
   static const people = '/people';
   static const customizeHome = '/settings/customize-home';
   static const widgets = '/widgets';
@@ -156,6 +158,9 @@ class AppRoutes {
         break;
       case about:
         page = const AboutScreen();
+        break;
+      case help:
+        page = const HelpScreen();
         break;
       case people:
         page = const PeopleScreen();

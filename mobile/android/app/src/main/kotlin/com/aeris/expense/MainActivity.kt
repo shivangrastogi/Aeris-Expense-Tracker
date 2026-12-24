@@ -163,6 +163,29 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(true)
                 }
                 "drain" -> result.success(UpiNotificationListener.drain(this))
+                // Is AERIS exempt from battery optimisation? Without it some
+                // phones (Realme, Xiaomi, Vivo…) freeze the app and miss SMS.
+                "batteryUnrestricted" -> result.success(
+                    (getSystemService(POWER_SERVICE) as android.os.PowerManager)
+                        .isIgnoringBatteryOptimizations(packageName),
+                )
+                "openBatterySettings" -> {
+                    // The system list (no special permission, Play-safe); fall
+                    // back to this app's own settings page.
+                    try {
+                        startActivity(
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    } catch (e: Exception) {
+                        startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:$packageName"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }

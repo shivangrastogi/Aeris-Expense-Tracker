@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/routes.dart';
 import '../../widgets/brand_mark.dart';
 import '../../providers/auth_provider.dart';
+import 'auth_errors.dart';
 import 'auth_widgets.dart';
 import '../../widgets/aeris_toast.dart';
 import '../../core/theme.dart';
@@ -47,51 +48,107 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  /// Google sign-in: signs in, or quietly creates the account the first time.
+  /// The app then asks a new account for a PIN before it opens.
+  Future<void> _google() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authServiceProvider).signInWithGoogle();
+    } catch (e) {
+      if (mounted) setState(() => _error = _friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _forgotPassword() async {
     final ctrl = TextEditingController(text: _email.text.trim());
+    String? problem;
+    String? fix;
+    // Checked inside the dialog, so a typo is explained next to the field
+    // instead of the dialog just closing.
     final email = await showDialog<String>(
       context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Reset password',
-            style: TextStyle(fontWeight: FontWeight.w800)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "We'll email you a link to set a new password. Your encrypted "
-              'vault still needs your Recovery Key to unlock.',
-              style: TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Ph.envelopeSimple),
+      builder: (d) => StatefulBuilder(
+        builder: (d, setD) => AlertDialog(
+          title: const Text('Reset password',
+              style: TextStyle(fontWeight: FontWeight.w800)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "We'll email you a link to set a new password. After "
+                'resetting, log in with the new password and enter your '
+                'Recovery Key once to reopen your encrypted data.',
+                style: TextStyle(fontSize: 13),
               ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: TextInputType.emailAddress,
+                onChanged: (_) => setD(() {
+                  problem = null;
+                  fix = null;
+                }),
+                decoration: InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: const Icon(Ph.envelopeSimple),
+                  errorText: problem,
+                  errorMaxLines: 2,
+                ),
+              ),
+              if (fix != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setD(() {
+                      ctrl.text = fix!;
+                      problem = null;
+                      fix = null;
+                    }),
+                    child: Text('Use $fix'),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(d),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                final v = ctrl.text.trim();
+                final bad = emailProblem(v);
+                if (bad != null) {
+                  setD(() {
+                    problem = bad;
+                    fix = emailTypoFix(v);
+                  });
+                  return;
+                }
+                Navigator.pop(d, v);
+              },
+              child: const Text('Send link'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(d, ctrl.text.trim()),
-            child: const Text('Send link'),
-          ),
-        ],
       ),
     );
     ctrl.dispose();
-    if (email == null || email.isEmpty || !email.contains('@')) return;
+    if (email == null || email.isEmpty) return;
     try {
       await ref.read(authServiceProvider).sendPasswordReset(email);
       if (mounted) {
         ScaffoldMessenger.of(context).showToast(
-          SnackBar(content: Text('Reset link sent to $email')),
+          SnackBar(
+            duration: const Duration(seconds: 7),
+            content: Text('If $email has an account, a reset link is on its '
+                'way. Check your Spam folder too.')),
         );
       }
     } catch (e) {
@@ -121,7 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       const AerisBrandMark(size: 40),
                       const SizedBox(height: 24),
                       const AuthHeader(
-                        title: 'Log in',
+                        title: 'Welcome back',
                         subtitle:
                             'Your password also unlocks your encrypted data.',
                       ),
@@ -140,16 +197,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _email,
                         icon: Ph.envelopeSimple,
                         hint: 'Email',
+                        placeholder: 'you@email.com',
                         keyboardType: TextInputType.emailAddress,
-                        validator: (v) => (v == null || !v.contains('@'))
-                            ? 'Enter a valid email'
-                            : null,
+                        validator: emailProblem,
                       ),
                       const SizedBox(height: 12),
                       AuthField(
                         controller: _pwd,
                         icon: Ph.lock,
                         hint: 'Password',
+                        placeholder: 'Your password',
                         obscure: true,
                         validator: (v) => (v == null || v.length < 6)
                             ? 'Min 6 characters'
@@ -186,6 +243,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onPressed: _submit,
                       ),
 
+                      const SizedBox(height: 16),
+                      const AuthOrDivider(),
+                      const SizedBox(height: 16),
+                      AuthGoogleButton(busy: _busy, onPressed: _google),
+
                       const SizedBox(height: 8),
                     ],
                   ),
@@ -203,17 +265,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-String _friendlyError(Object e) {
-  final s = e.toString();
-  if (s.contains('wrong-password') || s.contains('invalid-credential')) {
-    return 'Incorrect email or password.';
-  }
-  if (s.contains('user-not-found')) return 'No account with that email.';
-  if (s.contains('invalid-email')) return 'That email looks invalid.';
-  if (s.contains('user-disabled')) return 'This account has been disabled.';
-  if (s.contains('too-many-requests')) {
-    return 'Too many attempts. Try again later.';
-  }
-  if (s.contains('network')) return 'Network error. Check your connection.';
-  return 'Something went wrong. Please try again.';
-}
+String _friendlyError(Object e) => authErrorText(e);

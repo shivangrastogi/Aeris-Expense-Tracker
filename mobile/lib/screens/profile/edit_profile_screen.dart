@@ -170,7 +170,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   Future<void> _save() async {
     final p = ref.read(userProfileProvider).asData?.value;
-    if (p == null) return;
+    if (p == null) {
+      // Profile hasn't loaded (offline / still loading): say so instead of
+      // silently doing nothing.
+      ref.invalidate(userProfileProvider);
+      ScaffoldMessenger.of(context).showToast(const SnackBar(
+          content: Text("Couldn't load your profile yet. Check your "
+              'connection and tap Save again.')));
+      return;
+    }
     setState(() => _busy = true);
     final updated = p.copyWith(
       displayName: _name.text.trim().isEmpty ? null : _name.text.trim(),
@@ -182,7 +190,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       photoCleared: _photoRemoved,
     );
     try {
-      await ref.read(authServiceProvider).saveProfile(updated);
+      // An offline write is queued by Firestore and syncs later, but its
+      // future only completes once the server confirms, which made Save look
+      // frozen. Wait briefly, then carry on: the edit is safe in the queue.
+      await ref
+          .read(authServiceProvider)
+          .saveProfile(updated)
+          .timeout(const Duration(seconds: 8), onTimeout: () {});
       ref.invalidate(userProfileProvider);
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -272,6 +286,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             // ── Fields ───────────────────────────────────────────
             _Field(
               label: 'Full name',
+              hint: 'Your name',
               icon: Ph.user,
               controller: _name,
               cardBg: cardBg,
@@ -280,7 +295,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             ),
             const SizedBox(height: 14),
             _Field(
-              label: 'Phone',
+              label: 'Phone (optional)',
+              hint: '10-digit mobile number',
               icon: Ph.phone,
               controller: _phone,
               cardBg: cardBg,
@@ -290,6 +306,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             const SizedBox(height: 14),
             _Field(
               label: 'Monthly income',
+              hint: 'e.g. 50000',
               icon: Ph.money,
               prefix: kCurrency.symbol.trim(),
               controller: _income,
@@ -371,6 +388,7 @@ class _Field extends StatefulWidget {
   final ColorScheme scheme;
   final TextInputType? keyboardType;
   final ValueChanged<String>? onChanged;
+  final String? hint;
 
   const _Field({
     required this.label,
@@ -381,6 +399,7 @@ class _Field extends StatefulWidget {
     this.prefix,
     this.keyboardType,
     this.onChanged,
+    this.hint,
   });
 
   @override
@@ -463,7 +482,8 @@ class _FieldState extends State<_Field> {
                               fontSize: 15, fontWeight: FontWeight.w600),
                           // The surrounding row draws the field chrome, so
                           // switch off every themed border and the fill.
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
+                            hintText: widget.hint,
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,

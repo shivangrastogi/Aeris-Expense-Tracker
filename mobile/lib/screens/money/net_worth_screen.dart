@@ -50,7 +50,7 @@ class NetWorthScreen extends ConsumerWidget {
             ),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Overline('Net worth', color: tk.onHero),
+              Overline('What you have minus what you owe', color: tk.onHero),
               const SizedBox(height: 8),
               FittedBox(
                 fit: BoxFit.scaleDown,

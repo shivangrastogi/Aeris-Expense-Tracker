@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
+import 'auth_errors.dart';
 import 'auth_widgets.dart';
 import '../../widgets/recovery_key_dialog.dart';
 import '../../widgets/ds.dart';
@@ -41,9 +42,32 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           password: _pwd.text,
           displayName: _name.text.trim());
       if (mounted) await showRecoveryKeyDialog(context, recoveryKey);
-      if (mounted) Navigator.pop(context);
+      // Account is made and the key is saved: close every login / sign-up
+      // page and let the app open. The loading cover stays up meanwhile, so
+      // nobody is left staring at a form that looks like it did nothing.
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
-      setState(() => _error = _friendlyError(e));
+      if (mounted) {
+        setState(() {
+          _error = _friendlyError(e);
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  /// One tap: signs in, or creates the account the first time. A new account
+  /// is then asked for a PIN (and shown its recovery key) before the app opens.
+  Future<void> _google() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final ok = await ref.read(authServiceProvider).signInWithGoogle();
+      if (ok && mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    } catch (e) {
+      if (mounted) setState(() => _error = _friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -51,6 +75,41 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(children: [
+        _form(context),
+        if (_busy)
+          Positioned.fill(
+            child: AbsorbPointer(
+              child: Container(
+                color: Theme.of(context).scaffoldBackgroundColor
+                    .withValues(alpha: 0.92),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 18),
+                      Text('Setting up your secure account…',
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: context.tk.t1)),
+                      const SizedBox(height: 6),
+                      Text('This takes a few seconds.',
+                          style:
+                              TextStyle(fontSize: 13, color: context.tk.t2)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _form(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Form(
@@ -85,6 +144,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         controller: _name,
                         icon: Ph.user,
                         hint: 'Full name',
+                        placeholder: 'Your name',
                         textCapitalization: TextCapitalization.words,
                         validator: (v) => (v == null || v.trim().length < 2)
                             ? 'Enter your name'
@@ -95,10 +155,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         controller: _email,
                         icon: Ph.envelopeSimple,
                         hint: 'Email',
+                        placeholder: 'you@email.com',
                         keyboardType: TextInputType.emailAddress,
-                        validator: (v) => (v == null || !v.contains('@'))
-                            ? 'Enter a valid email'
-                            : null,
+                        validator: emailProblem,
                       ),
                       const SizedBox(height: 16),
                       AuthField(
@@ -143,6 +202,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         onPressed: _submit,
                       ),
 
+                      const SizedBox(height: 16),
+                      const AuthOrDivider(),
+                      const SizedBox(height: 16),
+                      AuthGoogleButton(busy: _busy, onPressed: _google),
+
                       const SizedBox(height: 8),
                     ],
                   ),
@@ -160,13 +224,4 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   }
 }
 
-String _friendlyError(Object e) {
-  final s = e.toString();
-  if (s.contains('email-already-in-use')) {
-    return 'That email is already registered. Try logging in.';
-  }
-  if (s.contains('weak-password')) return 'Choose a stronger password.';
-  if (s.contains('invalid-email')) return 'That email looks invalid.';
-  if (s.contains('network')) return 'Network error. Check your connection.';
-  return 'Something went wrong. Please try again.';
-}
+String _friendlyError(Object e) => authErrorText(e);

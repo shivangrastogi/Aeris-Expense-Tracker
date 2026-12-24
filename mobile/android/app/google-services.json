@@ -12,7 +12,28 @@
           "package_name": "com.aeris.expense"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "350601698623-4lnkgh6pfb595l46c09iaei135l5tjbl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aeris.expense",
+            "certificate_hash": "146b6ee64360e9798573133b411bfb68a4780e5e"
+          }
+        },
+        {
+          "client_id": "350601698623-nuevplev2l3fpsvt0erhl6qpur1kkhlh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aeris.expense",
+            "certificate_hash": "a6eee0ba33feff961f6da33809627adc8bd3f3b8"
+          }
+        },
+        {
+          "client_id": "350601698623-3a00t3n4thiseso2f2b31ccupm6rcjmp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAhfTir-XeRYSVzm1bWzQrFJu7nksKOuVg"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "350601698623-3a00t3n4thiseso2f2b31ccupm6rcjmp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

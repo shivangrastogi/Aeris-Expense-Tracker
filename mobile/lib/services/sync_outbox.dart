@@ -244,6 +244,18 @@ class SyncOutbox extends ChangeNotifier {
     if (_count > 0) unawaited(syncNow());
   }
 
+  /// Forget everything queued for [uid] (used when the account is deleted, so
+  /// nothing left in the offline queue can recreate data afterwards).
+  Future<void> clearFor(String uid) async {
+    final db = await _database();
+    if (db != null) {
+      await db.delete(_table, where: 'uid = ?', whereArgs: [uid]);
+    }
+    _replayed.remove(uid);
+    if (_uid == uid) _uid = null;
+    await _recount();
+  }
+
   /// Re-reads the ledger (it may have been written by the background SMS
   /// isolate) and refreshes the published stats.
   Future<void> refresh() => _recount();

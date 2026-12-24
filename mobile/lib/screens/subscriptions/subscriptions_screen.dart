@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../core/tab_request.dart';
 import '../../models/category.dart';
 import '../../models/subscription.dart';
 import '../../models/transaction.dart';
@@ -71,6 +72,7 @@ class _SubscriptionsBodyState extends ConsumerState<SubscriptionsBody> {
             padding: const EdgeInsets.fromLTRB(20, 8, 16, 4),
             child: Row(children: [
               IconButton(
+                tooltip: 'Back',
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Ph.arrowLeft),
               ),
@@ -107,7 +109,8 @@ class _SubscriptionsBodyState extends ConsumerState<SubscriptionsBody> {
         ),
         Expanded(
           child: ListView(
-            padding: EdgeInsets.fromLTRB(pad, 4, pad, widget.embed ? 130 : 30),
+            padding: EdgeInsets.fromLTRB(pad, 4, pad,
+                widget.embed ? 40 + NavClearance.of(context) : 30),
             children: [
               // Recurring total — a plain card (the hero gradient is Home-only).
               AerisCard(
@@ -280,6 +283,7 @@ class _SubscriptionsBodyState extends ConsumerState<SubscriptionsBody> {
             ),
             if (!_selectMode)
               IconButton(
+                tooltip: 'More options',
                 onPressed: () => showSubActionsSheet(context, ref, s),
                 icon: Icon(Ph.dotsThreeVertical,
                     size: 20, color: scheme.onSurfaceVariant),

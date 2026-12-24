@@ -15,7 +15,7 @@ class BudgetRing extends StatelessWidget {
   final double strokeWidth;
   final Color color;
   final Widget? center;
-  final Duration duration;
+  final Duration? duration;
   final bool warnOverflow;
 
   const BudgetRing({
@@ -25,7 +25,7 @@ class BudgetRing extends StatelessWidget {
     this.strokeWidth = 12,
     this.color = const Color(0xFF2A6F66),
     this.center,
-    this.duration = Mo.fill,
+    this.duration,
     this.warnOverflow = true,
   });
 
@@ -38,7 +38,7 @@ class BudgetRing extends StatelessWidget {
       height: size,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
-        duration: duration,
+        duration: duration ?? Mo.fill,
         curve: Mo.curve,
         builder: (_, v, __) {
           // A budget ring turns red only once it is actually over the cap;

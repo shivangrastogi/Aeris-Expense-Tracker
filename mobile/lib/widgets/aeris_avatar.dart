@@ -33,6 +33,9 @@ class AerisAvatar extends StatefulWidget {
   /// (app header, auth brand) where the mascot should read clean.
   final bool glow;
 
+  /// Stop animating after this long and hold the still pose (null = loop).
+  final Duration? playFor;
+
   const AerisAvatar({
     super.key,
     required this.skin,
@@ -41,6 +44,7 @@ class AerisAvatar extends StatefulWidget {
     this.size = 200,
     this.animate = true,
     this.glow = true,
+    this.playFor,
   });
 
   @override
@@ -52,6 +56,7 @@ class _AerisAvatarState extends State<AerisAvatar>
   Ticker? _ticker;
   final ValueNotifier<double> _t = ValueNotifier<double>(0);
   bool _reduceMotion = false;
+  bool _stopped = false;
 
   @override
   void initState() {
@@ -62,6 +67,12 @@ class _AerisAvatarState extends State<AerisAvatar>
       // Started in didChangeDependencies, once we know the motion setting.
       _ticker = createTicker((elapsed) {
         _t.value = elapsed.inMicroseconds / 1e6;
+        final limit = widget.playFor;
+        if (limit != null && elapsed > limit && !_stopped) {
+          // Done: hold the pose and stop repainting.
+          _ticker?.stop();
+          if (mounted) setState(() => _stopped = true);
+        }
       });
     }
   }
@@ -86,7 +97,7 @@ class _AerisAvatarState extends State<AerisAvatar>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.animate || _reduceMotion) {
+    if (!widget.animate || _reduceMotion || _stopped) {
       return RepaintBoundary(
         child: CustomPaint(
           size: Size.square(widget.size),

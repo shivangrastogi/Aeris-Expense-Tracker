@@ -1,4 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- AERIS never uses location. A plugin adds this permission to the merged
+         manifest; remove it so the app asks for nothing it doesn't use (and
+         matches the Data safety form, which declares no location data). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"
+        tools:node="remove" />
 
     <!-- Internet for Firebase + Google STT in future -->
     <uses-permission android:name="android.permission.INTERNET" />

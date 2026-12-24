@@ -135,14 +135,19 @@ First launch will prompt for:
 The app will then backfill the last 30 days of bank SMS into transactions
 and listen for new alerts in real time.
 
-### 4. Build a release APK
+### 4. Build an Android release
+
+Configure the upload keystore in `android/key.properties` before building.
+Create an Android App Bundle for Play Console or an APK for local installation.
 
 ```powershell
+flutter build appbundle --release
 flutter build apk --release --target-platform android-arm64
 ```
 
+The bundle lands in `build/app/outputs/bundle/release/app-release.aab`.
 The APK lands in `build/app/outputs/flutter-apk/app-release.apk`.
-Side-load it onto your phone or upload to the Play Console.
+The CI build uses its debug key to verify release compilation.
 
 > ⚠️ Play Store policy: apps requesting `READ_SMS` go through extra review.
 > You'll need a privacy policy URL and a use-case justification. For

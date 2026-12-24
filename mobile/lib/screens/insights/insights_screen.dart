@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme.dart';
+import '../../core/tab_request.dart';
 import '../../models/category.dart';
 import '../../models/insight.dart';
 import '../../providers/insights_provider.dart';
@@ -25,7 +26,7 @@ class InsightsScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 12),
             child: RoundIconButton(
               icon: Ph.sparkle,
-              tooltip: 'Ask Aeris',
+              tooltip: 'Ask AERIS',
               onTap: () => Navigator.pushNamed(context, AppRoutes.assistant),
             ),
           ),
@@ -46,7 +47,7 @@ class InsightsScreen extends ConsumerWidget {
               body: '$e'),
         ),
         data: (bundle) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + NavClearance.of(context)),
           children: [
             const MascotCard(),
             const SizedBox(height: 16),

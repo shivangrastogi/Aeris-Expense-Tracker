@@ -174,49 +174,59 @@ class _TransactionsTabState extends ConsumerState<_TransactionsTab> {
 
     return Column(
       children: [
-        // ── Select mode: × · N selected · Select all ─────────────
-        if (_selectMode)
-          SizedBox(
-            height: 52,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
-              child: Row(children: [
-                IconButton(
-                  onPressed: _exitSelect,
-                  tooltip: 'Exit selection',
-                  icon: Icon(Ph.x, size: 22, color: tk.t1),
-                ),
-                Expanded(
-                  child: Text('${_picked.length} selected',
-                      style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: tk.t1,
-                          fontFeatures: const [FontFeature.tabularFigures()])),
-                ),
-                TextLink('Select all', onTap: () {
-                  final ids = _visibleIds;
-                  setState(() => _picked.addAll(ids));
-                }),
-              ]),
+        // ── Search, with the selection bar laid OVER it (same height), so
+        // pressing and holding never pushes the list down. ──────────────
+        Stack(children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: _SearchField(
+              controller: _searchCtrl,
+              onChanged: (q) {
+                setState(() {}); // shows / hides the clear button
+                widget.onQueryChange(q);
+              },
+              onClear: () {
+                _searchCtrl.clear();
+                setState(() {});
+                widget.onQueryChange('');
+              },
             ),
           ),
-        // ── Search ───────────────────────────────────────────────
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _SearchField(
-            controller: _searchCtrl,
-            onChanged: (q) {
-              setState(() {}); // shows / hides the clear button
-              widget.onQueryChange(q);
-            },
-            onClear: () {
-              _searchCtrl.clear();
-              setState(() {});
-              widget.onQueryChange('');
-            },
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_selectMode,
+              child: AnimatedOpacity(
+                opacity: _selectMode ? 1 : 0,
+                duration: Mo.standard,
+                child: Container(
+                  color: tk.bg,
+                  padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
+                  child: Row(children: [
+                    IconButton(
+                      onPressed: _exitSelect,
+                      tooltip: 'Exit selection',
+                      icon: Icon(Ph.x, size: 22, color: tk.t1),
+                    ),
+                    Expanded(
+                      child: Text('${_picked.length} selected',
+                          style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: tk.t1,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ])),
+                    ),
+                    TextLink('Select all', onTap: () {
+                      final ids = _visibleIds;
+                      setState(() => _picked.addAll(ids));
+                    }),
+                  ]),
+                ),
+              ),
+            ),
           ),
-        ),
+        ]),
         // What the search understood — shown once it's more than plain text.
         Builder(builder: (context) {
           final sq = SearchQuery.parse(widget.query);
@@ -320,10 +330,10 @@ class _TransactionsTabState extends ConsumerState<_TransactionsTab> {
                   return false;
                 }
                 if (widget.filterAcct != null) {
-                  final k = (t.account == null || t.account!.trim().isEmpty)
-                      ? unassignedAccount
-                      : t.account!.trim();
-                  if (k != widget.filterAcct) return false;
+                  if (accountKeyOf(t, ref.read(accountAliasesProvider)) !=
+                      widget.filterAcct) {
+                    return false;
+                  }
                 }
                 if (!widget.inRange(t.timestamp)) return false;
                 if (widget.minAmount != null && t.amount < widget.minAmount!) {
@@ -413,7 +423,7 @@ class _TransactionsTabState extends ConsumerState<_TransactionsTab> {
                     ]),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 28 + NavClearance.of(context)),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -436,7 +446,8 @@ class _TransactionsTabState extends ConsumerState<_TransactionsTab> {
         // ── Bulk action bar ──────────────────────────────────────
         if (_selectMode && _picked.isNotEmpty)
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+            padding:
+                EdgeInsets.fromLTRB(20, 10, 20, 12 + NavClearance.of(context)),
             decoration: BoxDecoration(
               color: tk.bg,
               border: Border(top: BorderSide(color: tk.hair)),
@@ -781,20 +792,61 @@ class _DateGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListGroup(children: [
-      for (final t in txns)
-        if (selectMode)
-          _selectableTile(context, t)
-        else
-          _swipeable(
-            context,
-            t,
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onLongPress: () => onLongPress(t.id),
-              child: TransactionTile(txn: t, showDate: false),
-            ),
-          ),
+      for (final t in txns) _row(context, t),
     ]);
+  }
+
+  /// Same widget tree in and out of selection, so entering it only slides the
+  /// tick in; nothing is rebuilt or jumps.
+  Widget _row(BuildContext context, Transaction t) {
+    final tk = context.tk;
+    final on = picked.contains(t.id);
+    return _swipeable(
+      context,
+      t,
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: selectMode ? null : () => onLongPress(t.id),
+        child: AnimatedContainer(
+          duration: Mo.standard,
+          curve: Curves.easeOutCubic,
+          color: on ? tk.accSoft : Colors.transparent,
+          child: Row(children: [
+            // The tick slides in (size animates from 0), nothing else moves.
+            AnimatedSize(
+              duration: Mo.standard,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.centerLeft,
+              child: selectMode
+                  ? Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: AnimatedContainer(
+                        duration: Mo.standard,
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: on ? tk.acc : Colors.transparent,
+                          border: Border.all(
+                              color: on ? tk.acc : tk.hair2, width: 2),
+                        ),
+                        child: on
+                            ? Icon(PhBold.check, size: 13, color: tk.onAcc)
+                            : null,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            Expanded(
+              child: TransactionTile(
+                  txn: t,
+                  showDate: false,
+                  onTap: selectMode ? () => onToggle(t.id) : null),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 
   /// Swipe right → Reviewed (if it needs review) or Category. Swipe left →
@@ -821,6 +873,9 @@ class _DateGroup extends StatelessWidget {
         );
     return Dismissible(
       key: ValueKey('swipe-${t.id}'),
+      direction: selectMode
+          ? DismissDirection.none
+          : DismissDirection.horizontal,
       background: review
           ? bg(tk.ok, tk.isDark ? tk.onAcc : Colors.white, PhBold.check,
               'Reviewed', Alignment.centerLeft)
@@ -842,34 +897,6 @@ class _DateGroup extends StatelessWidget {
         return false;
       },
       child: child,
-    );
-  }
-
-  Widget _selectableTile(BuildContext context, Transaction t) {
-    final tk = context.tk;
-    final on = picked.contains(t.id);
-    return Container(
-      color: on ? tk.accSoft : null,
-      child: Row(children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16),
-          child: AnimatedContainer(
-            duration: Mo.standard,
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: on ? tk.acc : Colors.transparent,
-              border: Border.all(color: on ? tk.acc : tk.hair2, width: 2),
-            ),
-            child: on ? Icon(PhBold.check, size: 13, color: tk.onAcc) : null,
-          ),
-        ),
-        Expanded(
-          child: TransactionTile(
-              txn: t, showDate: false, onTap: () => onToggle(t.id)),
-        ),
-      ]),
     );
   }
 }

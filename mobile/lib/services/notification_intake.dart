@@ -43,6 +43,21 @@ class NotificationIntake {
     }
   }
 
+  /// True when Android won't freeze AERIS in the background (battery
+  /// optimisation off). Non-Android has nothing to restrict.
+  Future<bool> batteryUnrestricted() async {
+    if (!_android) return true;
+    try {
+      return await _ch.invokeMethod<bool>('batteryUnrestricted') ?? false;
+    } catch (_) {
+      return true; // can't tell — don't nag
+    }
+  }
+
+  Future<void> openBatterySettings() async {
+    if (_android) await _ch.invokeMethod('openBatterySettings');
+  }
+
   /// Opens Android's notification-access screen (the user flips AERIS on).
   Future<void> openSettings() async {
     if (_android) await _ch.invokeMethod('openSettings');

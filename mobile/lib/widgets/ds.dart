@@ -1,3 +1,4 @@
+import 'my_avatar.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -1009,14 +1010,9 @@ class EmptyState extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-              color: tk.accSoft, borderRadius: BorderRadius.circular(18)),
-          child: Icon(icon, size: 30, color: tk.acc),
-        ),
-        const SizedBox(height: 12),
+        // The user's own animated avatar keeps empty screens friendly.
+        const MyAvatar(size: 96, circle: false),
+        const SizedBox(height: 8),
         Text(title,
             textAlign: TextAlign.center,
             style: Ts.title.copyWith(color: tk.t1)),
@@ -1236,7 +1232,7 @@ class CollapsingHeader extends StatelessWidget {
     return AnimatedContainer(
       duration: d,
       curve: Mo.curve,
-      height: collapsed ? 56 : 64,
+      height: 64, // the title keeps its size: no shrinking animation
       padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
       decoration: BoxDecoration(
         color: tk.bg,
@@ -1253,10 +1249,10 @@ class CollapsingHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: kFontFamily,
-              fontSize: collapsed ? 18 : largeSize,
-              height: collapsed ? 24 / 18 : 34 / 28,
-              fontWeight: collapsed ? FontWeight.w600 : FontWeight.w700,
-              letterSpacing: collapsed ? 0 : -0.6,
+              fontSize: largeSize,
+              height: 34 / 28,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
               color: tk.t1,
             ),
             child: Text(title),

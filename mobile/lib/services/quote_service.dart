@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 class Quote {
   final String text;
@@ -7,8 +5,7 @@ class Quote {
   const Quote(this.text, this.author);
 }
 
-/// Fetches a motivational quote online for freshness, with a curated
-/// budgeting/saving fallback list so Home always shows something even offline.
+/// Motivational budgeting/saving quotes, built into the app (works offline).
 class QuoteService {
   QuoteService._();
 
@@ -28,25 +25,10 @@ class QuoteService {
         'Nathan W. Morris'),
   ];
 
-  /// Fetch several quotes for the Home carousel (online, with offline
-  /// fallback). Always returns at least a few items.
+  /// Several quotes for the Home carousel. Served from the built-in list: no
+  /// network call, so nothing is fetched from third-party sites and the user's
+  /// IP address is never shared for this.
   static Future<List<Quote>> fetchMany(int n) async {
-    try {
-      final res = await http
-          .get(Uri.parse(
-              'https://api.quotable.io/quotes/random?limit=$n&maxLength=130&tags=success|wisdom|business'))
-          .timeout(const Duration(seconds: 6));
-      if (res.statusCode == 200) {
-        final list = (jsonDecode(res.body) as List)
-            .map((j) => Quote(
-                  ((j as Map)['content'] as String?)?.trim() ?? '',
-                  (j['author'] as String?)?.trim() ?? '',
-                ))
-            .where((q) => q.text.isNotEmpty)
-            .toList();
-        if (list.isNotEmpty) return list;
-      }
-    } catch (_) {/* offline / API down → fallback */}
     final list = List<Quote>.from(_fallback)..shuffle();
     return list.take(n).toList();
   }

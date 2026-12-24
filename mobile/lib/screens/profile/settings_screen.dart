@@ -177,7 +177,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (!mounted) return;
     setState(() => _backfillDays = days);
     ScaffoldMessenger.of(context).showToast(SnackBar(
-        content: Text('Backfill range set to the last ${_rangeLabel(days)}.')));
+        content: Text('Import history set to the last ${_rangeLabel(days)}.')));
   }
 
   Future<void> _toggleSms(bool v) async {
@@ -438,39 +438,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           _group('SMS auto-import', [
             SettingsRow(
               icon: Ph.chatText,
-              title: 'Read bank SMS automatically',
-              sub: 'Parsed on this phone, encrypted',
+              title: 'Read bank SMS',
+              sub: 'Read on this phone only',
               trailing: _switch(_smsGranted, _toggleSms),
               onTap: () => _toggleSms(!_smsGranted),
             ),
             SettingsRow(
               icon: Ph.checkCircle,
-              title: 'Auto-confirm confident imports',
-              sub: 'Only doubtful ones wait in Review',
+              title: 'Auto-add clear imports',
+              sub: 'Unsure ones wait for review',
               trailing: _switch(_autoConfirm, _setAutoConfirm),
               onTap: () => _setAutoConfirm(!_autoConfirm),
             ),
             SettingsRow(
               icon: Ph.clockCounterClockwise,
-              title: 'Backfill range',
+              title: 'Import history',
               trailing: _value(_rangeLabel(_backfillDays)),
               onTap: _busy ? null : _pickBackfillRange,
             ),
             _ActionRow(
               icon: Ph.arrowsClockwise,
-              title: 'Backfill last ${_rangeLabel(_backfillDays)}',
-              sub: _busy ? 'Scanning your inbox…' : 'Re-scan inbox and import',
-              action: 'Re-scan',
+              title: 'Import past messages',
+              sub: _busy ? 'Scanning your inbox…' : 'Last ${_rangeLabel(_backfillDays)}',
+              action: 'Scan now',
               actionIcon: PhBold.arrowRight,
               busy: _busy,
               onTap: _busy ? null : _backfill,
             ),
             SettingsRow(
               icon: Ph.bellRinging,
-              title: 'Read UPI app notifications',
+              title: 'Read UPI notifications',
               sub: _notifAccess
-                  ? 'On · catches Google Pay, PhonePe and Paytm'
-                  : 'For payments that send no bank SMS',
+                  ? 'On · catches UPI app payments'
+                  : 'For payments with no bank SMS',
               trailing: _switch(_notifAccess, (_) => _toggleNotifAccess()),
               onTap: _toggleNotifAccess,
             ),
@@ -558,6 +558,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               actionIcon: PhBold.shareNetwork,
               busy: _exporting,
               onTap: _exporting ? null : _export,
+            ),
+          ]),
+          _group('Help', [
+            SettingsRow(
+              icon: Ph.question,
+              title: 'Help and FAQ',
+              sub: 'SMS, recovery key, new phone, privacy',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.help),
             ),
           ]),
           _group('About', [
@@ -660,7 +668,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _pickBackfillRange() async {
     final isPreset = _backfillPresets.contains(_backfillDays);
     final picked = await _pickFrom<int>(
-        'Backfill range',
+        'Import history',
         [
           for (final d in _backfillPresets)
             (d, _rangeLabel(d), d == 90 ? 'Recommended' : null),
@@ -853,7 +861,7 @@ class _ThemePicker extends StatelessWidget {
         Expanded(
           child: DsSegmented(
             height: 38,
-            labels: const ['Light', 'Dark', 'System'],
+            labels: const ['Light', 'Dark', 'Auto'],
             index: _modes.indexOf(current).clamp(0, 2),
             onChanged: (i) => onChanged(_modes[i]),
           ),

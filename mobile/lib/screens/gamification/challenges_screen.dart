@@ -161,7 +161,7 @@ class ChallengesScreen extends ConsumerWidget {
                 children: [
                   const Icon(Ph.sparkle, size: 16),
                   const SizedBox(width: 6),
-                  Text('Reward: ${reward()} Aura',
+                  Text('Reward: ${reward()} points',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                 ],
               ),
@@ -241,6 +241,7 @@ class _ChallengeCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ]),
               IconButton(
+                tooltip: 'Delete challenge',
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Ph.x, size: 18),
                   onPressed: onDelete),

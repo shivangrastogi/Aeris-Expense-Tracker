@@ -15,7 +15,7 @@ class Challenge {
   final DateTime end; // inclusive (end-of-day)
   final double param; // dailyCap amount; 0 for the others
   final String? categoryId; // for noCategory
-  final int reward; // Aura on success
+  final int reward; // points on success
 
   const Challenge({
     required this.id,
@@ -83,7 +83,7 @@ class Challenge {
       return const ChallengeStatus(ChallengeState.upcoming, 'Starts soon', 0);
     }
     if (now.isAfter(end)) {
-      return const ChallengeStatus(ChallengeState.won, 'Completed! Aura awarded', 1);
+      return const ChallengeStatus(ChallengeState.won, 'Completed! points awarded', 1);
     }
     final total = end.difference(start).inSeconds;
     final done = now.difference(start).inSeconds;

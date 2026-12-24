@@ -58,7 +58,7 @@ class _TxDetailState extends ConsumerState<TransactionDetailScreen> {
         ref.read(gamificationProvider.notifier).rewardCategorization(_t.id);
     if (awarded > 0 && mounted) {
       ScaffoldMessenger.of(context).showToast(SnackBar(
-          content: Text('+$awarded Aura for categorising 🎉'),
+          content: Text('+$awarded points for categorising 🎉'),
           duration: const Duration(seconds: 2)));
     }
   }

@@ -236,6 +236,35 @@ class _OpenAddOnceState extends ConsumerState<_OpenAddOnce> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Date, then time. Not in the future (money already changed hands).
+Future<DateTime?> pickLoanDateTime(BuildContext context, DateTime initial) async {
+  final now = DateTime.now();
+  final day = await showDatePicker(
+    context: context,
+    initialDate: initial.isAfter(now) ? now : initial,
+    firstDate: DateTime(now.year - 10),
+    lastDate: now,
+  );
+  if (day == null || !context.mounted) return null;
+  final time = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(initial),
+  );
+  if (time == null) return null;
+  final picked =
+      DateTime(day.year, day.month, day.day, time.hour, time.minute);
+  return picked.isAfter(now) ? now : picked;
+}
+
+String formatLoanWhen(BuildContext context, DateTime d) {
+  const m = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  ];
+  return '${d.day} ${m[d.month - 1]} ${d.year}, '
+      '${TimeOfDay.fromDateTime(d).format(context)}';
+}
+
 void showAddLoanSheet(BuildContext context, WidgetRef ref) {
   final messenger = ScaffoldMessenger.of(context);
   showModalBottomSheet<void>(
@@ -262,6 +291,12 @@ class _AddLoanSheetState extends State<_AddLoanSheet> {
   final _note = TextEditingController();
   bool _borrowed = false;
   bool _tried = false; // show field errors only after a save attempt
+  DateTime _when = DateTime.now();
+
+  Future<void> _pickWhen() async {
+    final next = await pickLoanDateTime(context, _when);
+    if (next != null && mounted) setState(() => _when = next);
+  }
 
   @override
   void initState() {
@@ -304,7 +339,7 @@ class _AddLoanSheetState extends State<_AddLoanSheet> {
       amount: amt,
       note: _note.text.trim(),
       borrowed: _borrowed,
-      createdAt: DateTime.now(),
+      createdAt: _when,
     );
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
@@ -385,6 +420,18 @@ class _AddLoanSheetState extends State<_AddLoanSheet> {
                 errorText: _tried && _amountValue == null
                     ? 'Enter an amount greater than 0'
                     : null,
+              ),
+            ),
+            const SizedBox(height: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: _pickWhen,
+              child: InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Date and time',
+                  prefixIcon: Icon(Ph.calendar),
+                ),
+                child: Text(formatLoanWhen(context, _when)),
               ),
             ),
             const SizedBox(height: 12),
@@ -484,6 +531,12 @@ class _LoanDetailSheetState extends State<_LoanDetailSheet> {
     await _update(_l.copyWith(amount: v, paid: _l.paid.clamp(0.0, v)));
   }
 
+  Future<void> _editWhen() async {
+    final v = await pickLoanDateTime(context, _l.createdAt);
+    if (v == null || v == _l.createdAt) return;
+    await _update(_l.copyWith(createdAt: v));
+  }
+
   Future<void> _editNote() async {
     final v = await editTextField(context,
         title: 'Note',
@@ -579,6 +632,8 @@ class _LoanDetailSheetState extends State<_LoanDetailSheet> {
                 _editType),
             _row('Amount', formatRupees(l.amount, decimals: true),
                 _editAmount),
+            _row('Date and time', formatLoanWhen(context, l.createdAt),
+                _editWhen),
             _row('Note', l.note.isEmpty ? 'Add a note' : l.note, _editNote),
             if (!l.isSettled && l.paid > 0)
               Padding(

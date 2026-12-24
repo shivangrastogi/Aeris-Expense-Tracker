@@ -82,7 +82,7 @@ class Transaction {
 
   /// Counts as income or refund in totals (see [isRefund] to tell them apart).
   /// A friend paying back their share of a bill is neither.
-  bool get isIncoming => isCredit && !selfTransfer && !isSettlement;
+  bool get isIncoming => isCredit && !isInternal;
 
   /// Linked to a share of a shared bill or to a loan — see [settles].
   bool get isSettlement => settles != null;
@@ -105,11 +105,20 @@ class Transaction {
               ? 'Repaid'
               : isSettlement
                   ? 'Payback'
-                  : null;
+                  : isTransferCategory
+                      ? 'Transfer'
+                      : null;
 
   /// Moves money that is neither spend nor income (own-account transfer,
   /// share payback, loan) — skip it in every total.
-  bool get isInternal => selfTransfer || isSettlement;
+  bool get isInternal => selfTransfer || isSettlement || isTransferCategory;
+
+  /// Money OUT filed under "Transfer" (by the user or the SMS reader) even when
+  /// the matching entry in the other account hasn't been found. It only moves
+  /// balances, so it isn't an expense. (Money IN filed as Transfer stays income
+  /// unless it is matched to your other account: the SMS reader uses that
+  /// category as its default for unknown credits.)
+  bool get isTransferCategory => isDebit && categoryId == 'transfer';
 
   /// What this adds to the user's spending: their own share of a split bill,
   /// else the whole amount. (Bank balances still use [amount].)

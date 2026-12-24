@@ -30,7 +30,7 @@ class _LentTab extends ConsumerWidget {
           final settled = loans.where((l) => l.isSettled).toList();
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 110 + NavClearance.of(context)),
             children: [
               // ── Owed to you | You owe ──────────────────────────
               Container(
@@ -110,7 +110,7 @@ class _LentTab extends ConsumerWidget {
       // ── Add ─────────────────────────────────────────────────
       Positioned(
         right: 20,
-        bottom: 20,
+        bottom: 20 + NavClearance.of(context),
         child: Material(
           color: tk.acc,
           elevation: 0,

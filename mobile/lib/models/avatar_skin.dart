@@ -21,7 +21,7 @@ extension AvatarRarityX on AvatarRarity {
       };
 }
 
-/// A cosmetic skin for the Aeris avatar. `cost` is the Aura needed to unlock
+/// A cosmetic skin for the Aeris avatar. `cost` is the points needed to unlock
 /// (0 = free / default). Colours drive the character painter (body gradient,
 /// glow, highlight).
 class AvatarSkin {
@@ -142,7 +142,7 @@ const int auraPerLevel = 500;
 
 int levelForAura(int earned) => (1 + earned ~/ auraPerLevel).clamp(1, 50);
 
-/// Aura still needed to reach the next level.
+/// points still needed to reach the next level.
 int auraToNextLevel(int earned) => auraPerLevel - (earned % auraPerLevel);
 
 /// Visual evolution stage 1..5 (drives size, rays, particle density).

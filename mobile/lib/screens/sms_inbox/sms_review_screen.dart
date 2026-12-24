@@ -92,7 +92,7 @@ class _SmsReviewScreenState extends ConsumerState<SmsReviewScreen> {
         ref.read(gamificationProvider.notifier).rewardCategorization(txn.id);
     if (awarded > 0) {
       messenger.showToast(SnackBar(
-        content: Text('+$awarded Aura for categorising 🎉'),
+        content: Text('+$awarded points for categorising 🎉'),
         duration: const Duration(seconds: 2),
       ));
     }
@@ -121,7 +121,7 @@ class _SmsReviewScreenState extends ConsumerState<SmsReviewScreen> {
     messenger.showToast(SnackBar(
       content: Text(
         totalAura > 0
-            ? 'Added $n transaction${n == 1 ? '' : 's'} · +$totalAura Aura 🎉'
+            ? 'Added $n transaction${n == 1 ? '' : 's'} · +$totalAura points 🎉'
             : 'Added $n transaction${n == 1 ? '' : 's'}',
       ),
       duration: const Duration(seconds: 3),
@@ -293,6 +293,7 @@ class _SmsReviewScreenState extends ConsumerState<SmsReviewScreen> {
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: _selectMode ? 'Cancel selection' : 'Back',
                         onPressed: _selectMode
                             ? _exitSelectMode
                             : () => Navigator.pop(context),

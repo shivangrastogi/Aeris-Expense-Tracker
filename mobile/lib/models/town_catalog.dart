@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Aeris Town building catalogue — the rules of the town game in one place.
+/// Rewards building catalogue — the rules of the town game in one place.
 ///
 /// Design: the town is a mirror of your money habits, not a clicker.
-/// * Producers make Aura per REAL DAY and hold at most one day's worth, so the
+/// * Producers make points per REAL DAY and hold at most one day's worth, so the
 ///   rhythm is "visit once a day", like the check-in.
 /// * Today's check-in boosts what you collect (×1.5); being over this month's
 ///   budget halves it — the town literally weathers your spending.
@@ -17,9 +17,9 @@ class TownBuilding {
   final String name;
   final String desc;
   final TownRole role;
-  final int baseCost; // Aura to place (upgrade = base × (lvl+1)²)
+  final int baseCost; // points to place (upgrade = base × (lvl+1)²)
   final int buildMinutes; // first build; upgrade = × (lvl+1)
-  final int perDay; // Aura/day at level 1 (producers); × level
+  final int perDay; // points/day at level 1 (producers); × level
   final int maxLevel; // levels are 0-based internally; shown 1..maxLevel
   final int unlockHall; // town hall level required
   final Color color; // roof / accent colour in the painter
@@ -52,7 +52,7 @@ class TownCatalog {
   static const hall = TownBuilding(
     id: 'townhall',
     name: 'Town Hall',
-    desc: 'The heart of Aeris Town. Each level unlocks new buildings and a builder.',
+    desc: 'The heart of your town. Each level unlocks new buildings and a builder.',
     role: TownRole.hall,
     baseCost: 0,
     buildMinutes: 45,
@@ -65,7 +65,7 @@ class TownCatalog {
     TownBuilding(
       id: 'house',
       name: 'House',
-      desc: 'Makes a little Aura every day.',
+      desc: 'Makes a few points every day.',
       role: TownRole.producer,
       baseCost: 60,
       buildMinutes: 15,
@@ -75,7 +75,7 @@ class TownCatalog {
     ),
     TownBuilding(
       id: 'farm',
-      name: 'Aura Farm',
+      name: 'Points Farm',
       desc: 'Cheap and steady. Loves daily check-ins.',
       role: TownRole.producer,
       baseCost: 40,
@@ -87,7 +87,7 @@ class TownCatalog {
     TownBuilding(
       id: 'market',
       name: 'Market',
-      desc: 'Busy trade, good daily Aura.',
+      desc: 'Busy trade, good daily points.',
       role: TownRole.producer,
       baseCost: 120,
       buildMinutes: 30,

@@ -13,7 +13,7 @@ import '../../widgets/aeris_toast.dart';
 import '../../widgets/town_painter.dart';
 import '../../widgets/ds.dart';
 
-/// Aeris Town — a night city that grows with your money habits.
+/// Rewards — a night city that grows with your money habits.
 /// Rules live in models/town_catalog.dart; state in providers/village_provider.
 class VillageScreen extends ConsumerStatefulWidget {
   const VillageScreen({super.key});
@@ -201,7 +201,7 @@ class _VillageScreenState extends ConsumerState<VillageScreen> {
               _chipBtn(Ph.arrowLeft, 'Back', () => Navigator.pop(context)),
               const SizedBox(width: 8),
               _chip(Row(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Aeris Town', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Colors.white)),
+                const Text('Your town', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Colors.white)),
                 const SizedBox(width: 6),
                 Text('Lv ${v.townLevel}',
                     style: const TextStyle(fontSize: 12, color: AerisColors.arc, fontWeight: FontWeight.w700)),
@@ -211,7 +211,7 @@ class _VillageScreenState extends ConsumerState<VillageScreen> {
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              _stat(Ph.lightning, AerisColors.amber, _fmt(g.available), 'Aura'),
+              _stat(Ph.lightning, AerisColors.amber, _fmt(g.available), 'Points'),
               const SizedBox(width: 6),
               _stat(Ph.diamond, AerisColors.arc, '${g.gems}', 'Gems'),
               const SizedBox(width: 6),
@@ -241,15 +241,15 @@ class _VillageScreenState extends ConsumerState<VillageScreen> {
               ? () {
                   final got = ref.read(villageProvider.notifier).collectAll();
                   HapticFeedback.mediumImpact();
-                  _toast('+$got Aura collected');
+                  _toast('+$got points collected');
                 }
               : null,
           icon: const Icon(Ph.lightning),
           label: Text(gain > 0
-              ? 'Collect $gain Aura'
+              ? 'Collect $gain points'
               : v.dailyIncome() > 0
-                  ? 'Town makes ${(v.dailyIncome() * mult).round()} Aura/day'
-                  : 'Build a producer to earn Aura'),
+                  ? 'Town makes ${(v.dailyIncome() * mult).round()} points/day'
+                  : 'Build a producer to earn points'),
         ),
       ),
       const SizedBox(width: 10),
@@ -315,13 +315,13 @@ class _VillageScreenState extends ConsumerState<VillageScreen> {
       builder: (_) => const Padding(
         padding: EdgeInsets.fromLTRB(22, 18, 22, 28),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('How Aeris Town works',
+          Text('How Rewards work',
               style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
           SizedBox(height: 14),
-          _Rule(Ph.lightning, 'Aura comes from real habits',
+          _Rule(Ph.lightning, 'Points come from real habits',
               'Daily check-ins, no-spend days, months under budget, finished goals and won challenges. Your level only grows from these.'),
-          _Rule(Ph.house, 'Producers make Aura every day',
-              'Each holds up to one day of Aura. Visit daily and collect.'),
+          _Rule(Ph.house, 'Producers make points every day',
+              'Each holds up to one day of points. Visit daily and collect.'),
           _Rule(Ph.sun, 'The town weathers your spending',
               'Checked in today: collections ×1.5. Over this month\'s budget: storm, collections halved.'),
           _Rule(Ph.tree, 'Decorations pay off',
@@ -512,7 +512,7 @@ class _BuildingPanel extends ConsumerWidget {
     if (busy) {
       info = 'Building… ${_left(b.endMs - now)} left';
     } else if (def.produces) {
-      info = 'Makes ${(def.dailyYield(b.lvl) * mult).round()} Aura/day · holds one day';
+      info = 'Makes ${(def.dailyYield(b.lvl) * mult).round()} points/day · holds one day';
     } else if (def.role == TownRole.decoration) {
       info = '+5% to everything you collect';
     } else {
@@ -534,7 +534,7 @@ class _BuildingPanel extends ConsumerWidget {
     } else if (stored > 0) {
       primary = FilledButton.icon(
         style: FilledButton.styleFrom(backgroundColor: AerisColors.amber, foregroundColor: const Color(0xFF2A1A00)),
-        onPressed: () => toast('+${notifier.collect(id)} Aura'),
+        onPressed: () => toast('+${notifier.collect(id)} points'),
         icon: const Icon(Ph.lightning, size: 18),
         label: Text('Collect $stored'),
       );
@@ -597,7 +597,7 @@ class _BuildingPanel extends ConsumerWidget {
                   context: context,
                   builder: (c) => AlertDialog(
                     title: Text('Remove the ${def.name}?'),
-                    content: Text('You get ${def.baseCost ~/ 2} Aura back (half its price).'),
+                    content: Text('You get ${def.baseCost ~/ 2} points back (half its price).'),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
                       TextButton(
@@ -643,7 +643,7 @@ class _ShopSheet extends ConsumerWidget {
             const Spacer(),
             const Icon(Ph.lightning, size: 16, color: AerisColors.amber),
             const SizedBox(width: 4),
-            Text('${g.available} Aura', style: const TextStyle(color: AerisColors.amber, fontWeight: FontWeight.w600)),
+            Text('${g.available} points', style: const TextStyle(color: AerisColors.amber, fontWeight: FontWeight.w600)),
           ]),
           const SizedBox(height: 12),
           Flexible(
@@ -687,7 +687,7 @@ class _ShopTile extends StatelessWidget {
         : full
             ? 'Built $count/$limit'
             : def.produces
-                ? '${def.perDay} Aura/day'
+                ? '${def.perDay} points/day'
                 : def.role == TownRole.decoration
                     ? '+5% production'
                     : '+1 builder';

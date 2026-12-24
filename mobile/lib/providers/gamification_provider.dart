@@ -15,7 +15,7 @@ import 'goals_provider.dart';
 import 'insights_provider.dart';
 import 'transactions_provider.dart';
 
-/// Immutable gamification state. Aura is earned deterministically (each
+/// Immutable gamification state. points is earned deterministically (each
 /// rewardable event is awarded exactly once via [awardedKeys]) and spent on
 /// unlocks, so the balance can never be double-counted or drift.
 class GamificationState {
@@ -29,7 +29,7 @@ class GamificationState {
   final int? accent; // dashboard accent colour value
   final int checkinStreak; // consecutive daily check-ins
   final String? lastCheckinDay; // day-key of the most recent check-in
-  /// Aura earned *inside* Aeris Town (building yields). Spendable, but it
+  /// points earned *inside* Rewards (building yields). Spendable, but it
   /// never raises your level — levels only come from real money habits.
   final int bonus;
   /// Gems: the rare currency (rushing construction). Earned only from
@@ -348,7 +348,7 @@ class GamificationController extends StateNotifier<GamificationState> {
     }
   }
 
-  /// Award Aura for any newly-completed events. Idempotent — each event key is
+  /// Award points for any newly-completed events. Idempotent — each event key is
   /// granted only once. Safe to call on every data change.
   void sync() {
     if (!state.loaded) return;
@@ -494,7 +494,7 @@ class GamificationController extends StateNotifier<GamificationState> {
   }
 
   // ── Categorisation reward ──────────────────────────────────
-  /// Aura granted the first time the user categorises/confirms a transaction.
+  /// points granted the first time the user categorises/confirms a transaction.
   static const categorizeReward = 5;
 
   /// Reward the user once for categorising a given transaction. Idempotent —
@@ -557,8 +557,8 @@ class GamificationController extends StateNotifier<GamificationState> {
     _persist();
   }
 
-  // ── Generic Aura economy (used by the Village base-builder) ──
-  /// Spends [cost] Aura if affordable. Returns false if not enough.
+  // ── Generic points economy (used by the Village base-builder) ──
+  /// Spends [cost] points if affordable. Returns false if not enough.
   bool spendAura(int cost) {
     if (cost <= 0) return true;
     if (cost > state.available) return false;
@@ -567,7 +567,7 @@ class GamificationController extends StateNotifier<GamificationState> {
     return true;
   }
 
-  /// Aura produced by town buildings. Goes to [GamificationState.bonus]:
+  /// points produced by town buildings. Goes to [GamificationState.bonus]:
   /// spendable, but it never raises your level.
   void addTownAura(int amt) {
     if (amt <= 0) return;

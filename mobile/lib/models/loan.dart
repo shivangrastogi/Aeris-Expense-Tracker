@@ -66,6 +66,7 @@ class Loan {
     String? note,
     double? paid,
     bool? borrowed,
+    DateTime? createdAt,
     Object? settledAt = _noChange,
   }) =>
       Loan(
@@ -75,7 +76,7 @@ class Loan {
         note: note ?? this.note,
         paid: paid ?? this.paid,
         borrowed: borrowed ?? this.borrowed,
-        createdAt: createdAt,
+        createdAt: createdAt ?? this.createdAt,
         settledAt:
             settledAt == _noChange ? this.settledAt : settledAt as DateTime?,
       );

@@ -40,6 +40,7 @@ import '../../widgets/ds.dart';
 import '../analytics/analytics_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../profile/profile_screen.dart';
+import '../../core/tab_request.dart';
 import '../transactions/transactions_screen.dart';
 import 'home_screen.dart';
 
@@ -143,9 +144,45 @@ class _RootShellState extends ConsumerState<RootShell>
   Timer? _reminderDebounce;
   StreamSubscription<Uri?>? _widgetClickSub;
 
+  // ── One-time hint: "hold + for more ways to add" ────────────
+  // Press-and-hold is invisible, so most people never find Voice, Scan and
+  // Quick add. Shown once, after setup is done; any use of "+" ends it.
+  static const _fabHintKey = 'fab_hint_seen';
+  bool _fabHint = false;
+  Timer? _fabHintTimer;
+
+  Future<void> _maybeShowFabHint() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_fabHintKey) ?? false) return;
+    // Setup screens cover Home on a first run: wait until they're done.
+    for (var i = 0; i < 8; i++) {
+      await Future.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      if (await OnboardingScreen.isDone()) {
+        setState(() => _fabHint = true);
+        _fabHintTimer = Timer(const Duration(seconds: 10), _dismissFabHint);
+        return;
+      }
+    }
+  }
+
+  Future<void> _dismissFabHint() async {
+    _fabHintTimer?.cancel();
+    if (_fabHint && mounted) setState(() => _fabHint = false);
+    (await SharedPreferences.getInstance()).setBool(_fabHintKey, true);
+  }
+
+  void _onTabRequest() {
+    final i = rootTabRequest.value;
+    if (i == null) return;
+    rootTabRequest.value = null;
+    if (mounted) _goTab(i);
+  }
+
   @override
   void initState() {
     super.initState();
+    rootTabRequest.addListener(_onTabRequest);
     _fabCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
@@ -163,6 +200,7 @@ class _RootShellState extends ConsumerState<RootShell>
       _wireNotificationTaps();
       _wireShareIntake();
       _scheduleReminders();
+      unawaited(_maybeShowFabHint());
       if (!await OnboardingScreen.isDone() && mounted) {
         Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => const OnboardingScreen(), fullscreenDialog: true));
@@ -172,12 +210,14 @@ class _RootShellState extends ConsumerState<RootShell>
 
   @override
   void dispose() {
+    rootTabRequest.removeListener(_onTabRequest);
     _fabCtrl.dispose();
     ShareIntake.stop();
     _auraDebounce?.cancel();
     _widgetDebounce?.cancel();
     _widgetClickSub?.cancel();
     _reminderDebounce?.cancel();
+    _fabHintTimer?.cancel();
     super.dispose();
   }
 
@@ -266,7 +306,7 @@ class _RootShellState extends ConsumerState<RootShell>
     final streak = ref.read(gamificationProvider).checkinStreak;
     ScaffoldMessenger.of(context).showToast(SnackBar(
       content: Text(awarded > 0
-          ? 'Checked in · +$awarded Aura · $streak-day streak'
+          ? 'Checked in · +$awarded points · $streak-day streak'
           : 'Already checked in today · $streak-day streak'),
       duration: const Duration(seconds: 3),
     ));
@@ -289,6 +329,7 @@ class _RootShellState extends ConsumerState<RootShell>
       _closeFab();
       return;
     }
+    _dismissFabHint();
     HapticFeedback.lightImpact();
     Navigator.pushNamed(context, AppRoutes.addTxn,
         arguments: TxnDirection.debit);
@@ -296,6 +337,7 @@ class _RootShellState extends ConsumerState<RootShell>
 
   void _openFab() {
     if (_fabOpen) return;
+    _dismissFabHint();
     HapticFeedback.mediumImpact();
     // With the system "remove animations" setting on, the menu snaps open.
     reduceMotion(context) ? _fabCtrl.value = 1 : _fabCtrl.forward();
@@ -423,17 +465,25 @@ class _RootShellState extends ConsumerState<RootShell>
       } catch (_) {} // best-effort; it retries on the next app open
       if (!mounted) return;
       final blocked = ref.read(blockedSendersProvider).valueOrNull ?? const {};
-      await SmsImportService.instance.backfill(
-        uid,
-        blocked: blocked,
-        days: 30,
-        incremental: true,
-        onProgress: (done, total) {
-          if (!mounted) return;
-          ref.read(importProgressProvider.notifier).state =
-              done >= total ? null : (done: done, total: total);
-        },
-      );
+      try {
+        await SmsImportService.instance.backfill(
+          uid,
+          blocked: blocked,
+          days: 30,
+          incremental: true,
+          onProgress: (done, total) {
+            if (!mounted) return;
+            ref.read(importProgressProvider.notifier).state =
+                done >= total ? null : (done: done, total: total);
+          },
+        );
+      } catch (_) {
+        // Offline / server hiccup: stop quietly. The pointer wasn't advanced,
+        // so the next app open picks up where this left off.
+      } finally {
+        // Never leave the "Importing bank SMS… 0/N" banner stuck on screen.
+        if (mounted) ref.read(importProgressProvider.notifier).state = null;
+      }
     });
   }
 
@@ -489,7 +539,7 @@ class _RootShellState extends ConsumerState<RootShell>
     });
     ref.listen(goalsStreamProvider, (_, __) => _scheduleAuraSync());
     ref.listen(analyticsProvider, (_, __) => _scheduleWidgetPush());
-    // Streak, check-ins and Aura all show on widgets.
+    // Streak, check-ins and points all show on widgets.
     ref.listen(
         gamificationProvider.select(
             (g) => (g.checkinStreak, g.lastCheckinDay, g.available)),
@@ -557,9 +607,12 @@ class _RootShellState extends ConsumerState<RootShell>
       body: Stack(
         children: [
           // ── Tab pages ───────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.only(bottom: _kNavH),
-            child: pages,
+          // Pages run to the screen's bottom edge, behind the glass pill.
+          Positioned.fill(
+            child: NavClearance(
+              value: MediaQuery.paddingOf(context).bottom + _kNavH,
+              child: pages,
+            ),
           ),
 
           // ── Nav pill ────────────────────────────────────────
@@ -581,6 +634,20 @@ class _RootShellState extends ConsumerState<RootShell>
               _fabActions[i].action(context, ref)();
             },
           ),
+
+          // ── First-run hint above "+" ────────────────────────
+          if (_fabHint)
+            Positioned(
+              bottom: _fabCenterFromBottom(context) + _kFabSize / 2 + 6,
+              left: 24,
+              right: 24,
+              child: Center(
+                child: GestureDetector(
+                  onTap: _dismissFabHint,
+                  child: const _FabHintBubble(),
+                ),
+              ),
+            ),
 
           // ── Add button, above the scrim ─────────────────────
           Positioned(
@@ -753,12 +820,20 @@ class _NavBar extends StatelessWidget {
 
   const _NavBar({required this.idx, required this.onTabTap});
 
+  static const _gap = 76.0; // the "+" gap
+
   @override
   Widget build(BuildContext context) {
     final tk = context.tk;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final width =
         math.min(_kNavMaxW, MediaQuery.sizeOf(context).width - 2 * 16);
+    final radius = BorderRadius.circular(_kNavBarH / 2);
+    final dark = tk.isDark;
+    // Width of one tab, and where the active tab's highlight sits.
+    final inner = width - 12 - _gap;
+    final w = inner / 4;
+    final x = (idx < 2 ? idx * w : 2 * w + _gap + (idx - 2) * w) + 6;
 
     return SizedBox(
       height: _kNavBarH + _kNavGap + bottomInset,
@@ -769,27 +844,93 @@ class _NavBar extends StatelessWidget {
           Positioned(
             bottom: bottomInset + _kNavGap,
             child: RepaintBoundary(
-              // Glass without a live blur: a backdrop blur under the bar
-              // re-rendered every scrolled frame (app-wide scroll jitter), so
-              // the pill uses the glass tone at near-opacity instead.
-              child: Container(
-                width: width,
-                height: _kNavBarH,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(
-                  color: tk.glass.withValues(alpha: 0.96),
-                  borderRadius: BorderRadius.circular(_kNavBarH / 2),
-                  border: Border.all(
-                      color: tk.isDark ? tk.hair : tk.glassEdge),
-                  boxShadow: tk.navShadow,
+              // Liquid glass: the page shows through, frosted and lit from
+              // the top edge. Only this small pill is blurred.
+              child: ClipRRect(
+                borderRadius: radius,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                  child: Container(
+                    width: width,
+                    height: _kNavBarH,
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: dark
+                            ? [
+                                Colors.white.withValues(alpha: 0.16),
+                                Colors.white.withValues(alpha: 0.05),
+                              ]
+                            : [
+                                Colors.white.withValues(alpha: 0.78),
+                                Colors.white.withValues(alpha: 0.46),
+                              ],
+                      ),
+                      border: Border.all(
+                          color: Colors.white
+                              .withValues(alpha: dark ? 0.22 : 0.9),
+                          width: 1),
+                    ),
+                    child: Stack(children: [
+                      // The highlight glides to the active tab, like a drop
+                      // of liquid.
+                      AnimatedPositioned(
+                        // Quick and calm: a tiny settle at the end (about 2%
+                        // of the distance), not a big overshoot.
+                        duration: const Duration(milliseconds: 240),
+                        curve: const Cubic(0.22, 0.85, 0.3, 1.05),
+                        left: x,
+                        top: 7,
+                        bottom: 7,
+                        width: w,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(25),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                tk.acc.withValues(alpha: dark ? 0.34 : 0.20),
+                                tk.acc.withValues(alpha: dark ? 0.16 : 0.08),
+                              ],
+                            ),
+                            border: Border.all(
+                                color: Colors.white
+                                    .withValues(alpha: dark ? 0.25 : 0.7)),
+                          ),
+                        ),
+                      ),
+                      // Specular line along the top edge.
+                      Positioned(
+                        top: 0,
+                        left: 28,
+                        right: 28,
+                        height: 1.5,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [
+                              Colors.white.withValues(alpha: 0),
+                              Colors.white.withValues(alpha: dark ? 0.55 : 1),
+                              Colors.white.withValues(alpha: 0),
+                            ]),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Row(children: [
+                          _item(context, 0),
+                          _item(context, 1),
+                          const SizedBox(width: _gap),
+                          _item(context, 2),
+                          _item(context, 3),
+                        ]),
+                      ),
+                    ]),
+                  ),
                 ),
-                child: Row(children: [
-                  _item(context, 0),
-                  _item(context, 1),
-                  const SizedBox(width: 76), // the "+" gap
-                  _item(context, 2),
-                  _item(context, 3),
-                ]),
               ),
             ),
           ),
@@ -996,4 +1137,71 @@ class _NavRail extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The one-time hint above "+": says what tap does and that holding opens
+/// Voice, Scan and Quick add. Inverted ink so it reads in light and dark.
+class _FabHintBubble extends StatelessWidget {
+  const _FabHintBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    final tk = context.tk;
+    return Semantics(
+      liveRegion: true,
+      label: 'Tip. Tap plus to add an expense. Press and hold for voice, '
+          'scan and quick add.',
+      excludeSemantics: true,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          constraints: const BoxConstraints(maxWidth: 300),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            color: tk.t1,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: tk.shadow,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tap + to add an expense',
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: tk.bg)),
+              const SizedBox(height: 4),
+              Text('Press and hold it for Voice, Scan and Quick add',
+                  style: TextStyle(
+                      fontSize: 13, height: 18 / 13, color: tk.bg)),
+            ],
+          ),
+        ),
+        // Pointer toward the button: a triangle that joins the bubble.
+        CustomPaint(
+          size: const Size(20, 10),
+          painter: _CaretPainter(tk.t1),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Downward triangle under the hint bubble, touching its bottom edge.
+class _CaretPainter extends CustomPainter {
+  final Color color;
+  const _CaretPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, -1) // overlap the bubble by 1 px so no seam shows
+      ..lineTo(size.width, -1)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_CaretPainter old) => old.color != color;
 }

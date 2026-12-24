@@ -216,7 +216,7 @@ class _VillageHero extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('Aeris Town',
+                      const Text('Your town',
                           style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
@@ -343,6 +343,7 @@ class _Header extends StatelessWidget {
               Row(
                 children: [
                   IconButton(
+                    tooltip: 'Back',
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Ph.arrowLeft,
                         color: Colors.white),
@@ -354,7 +355,7 @@ class _Header extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text('Aeris World',
+                  const Text('Rewards',
                       style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -702,7 +703,7 @@ class _AvatarCard extends StatelessWidget {
       onTap: () => canAfford
           ? _confirmUnlock(context)
           : ScaffoldMessenger.of(context).showToast(SnackBar(
-              content: Text('Need ${skin.cost - g.available} more Aura'))),
+              content: Text('Need ${skin.cost - g.available} more points'))),
     );
   }
 
@@ -767,7 +768,7 @@ class _AvatarCard extends StatelessWidget {
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Ph.lightning, size: 20, color: context.tk.warn),
                 const SizedBox(width: 4),
-                Text('${skin.cost} Aura',
+                Text('${skin.cost} points',
                     style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,

@@ -4,7 +4,7 @@ description: >
   stores transactions in Firestore, renders charts via Syncfusion, and
   surfaces on-device statistical predictions + cut-down recommendations.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+7
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -88,6 +88,7 @@ dependencies:
   # Icon FONTS only — its Dart classes extend IconData, which is final on
   # Flutter 3.44, so the app uses the generated lib/core/ph_icons.dart.
   phosphor_flutter: ^2.1.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

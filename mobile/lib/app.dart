@@ -12,6 +12,7 @@ import 'providers/transactions_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/key_gate.dart';
 import 'screens/splash_screen.dart';
+import 'services/auth_service.dart';
 import 'services/sync_outbox.dart';
 import 'widgets/aeris_toast.dart';
 import 'widgets/app_lock_gate.dart';
@@ -37,6 +38,8 @@ class _AerisExpenseAppState extends ConsumerState<AerisExpenseApp>
     WidgetsBinding.instance.addObserver(this);
     _applyHighRefreshRate();
     // Record usage as soon as a user is available (cold start / login).
+    // A deleted/disabled account must not stay signed in on this phone.
+    AuthService.instance.validateSession();
     ref.listenManual(currentUserIdProvider, (_, uid) {
       if (uid != null) {
         _recordUsage();
@@ -59,6 +62,7 @@ class _AerisExpenseAppState extends ConsumerState<AerisExpenseApp>
     // after the app is backgrounded — re-assert the high mode on resume.
     if (state == AppLifecycleState.resumed) {
       _applyHighRefreshRate();
+      AuthService.instance.validateSession();
       _recordUsage();
       // Back in the foreground — often after reconnecting. Pick up anything
       // the background SMS isolate queued and try to flush.
@@ -134,7 +138,7 @@ class _AerisExpenseAppState extends ConsumerState<AerisExpenseApp>
         );
       },
       home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 450),
+        duration: const Duration(milliseconds: 220),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeIn,
         child: authState.when(

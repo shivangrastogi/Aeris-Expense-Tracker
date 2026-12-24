@@ -152,6 +152,7 @@ class _VoiceCaptureScreenState extends ConsumerState<VoiceCaptureScreen> {
               top: 8,
               right: 8,
               child: IconButton(
+                tooltip: 'Close',
                 icon: const Icon(Ph.x, color: Colors.white70),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -376,6 +377,7 @@ class _VoiceCaptureScreenState extends ConsumerState<VoiceCaptureScreen> {
                 fontWeight: FontWeight.w800),
           ),
           IconButton(
+            tooltip: 'Remove this one',
             visualDensity: VisualDensity.compact,
             icon: const Icon(Ph.x, color: Colors.white38, size: 18),
             onPressed: () => setState(() {

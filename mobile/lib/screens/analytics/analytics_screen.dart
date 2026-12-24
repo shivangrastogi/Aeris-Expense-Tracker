@@ -59,7 +59,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   const SizedBox(width: 8),
                   RoundIconButton(
                     icon: Ph.sparkle,
-                    tooltip: 'Ask Aeris',
+                    tooltip: 'Ask AERIS',
                     onTap: () =>
                         Navigator.pushNamed(context, AppRoutes.assistant),
                   ),
@@ -68,7 +68,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 child: DsSegmented(
-                  labels: const ['Charts', 'Tips', 'Future'],
+                  labels: const ['Charts', 'Tips', 'Forecast'],
                   index: _tab,
                   height: 44,
                   onChanged: (i) => setState(() => _tab = i),
@@ -104,8 +104,8 @@ class _Shortcuts extends StatelessWidget {
       (Ph.target, 'Budgets', AppRoutes.budgets),
       (Ph.flagPennant, 'Goals', AppRoutes.goals),
       (Ph.scales, 'Net worth', AppRoutes.netWorth),
-      (Ph.presentationChart, 'Report card', AppRoutes.reportCard),
-      (Ph.confetti, 'Wrapped', AppRoutes.wrapped),
+      (Ph.presentationChart, 'Monthly report', AppRoutes.reportCard),
+      (Ph.confetti, 'Year in review', AppRoutes.wrapped),
     ];
     return SizedBox(
       height: 40,

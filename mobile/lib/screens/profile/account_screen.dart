@@ -9,6 +9,7 @@ import '../../widgets/aeris_toast.dart';
 import '../../widgets/recovery_key_dialog.dart';
 import '../../widgets/text_input_dialog.dart';
 import '../auth/auth_widgets.dart';
+import '../../widgets/pin_pad.dart';
 import 'profile_screen.dart';
 import '../../widgets/ds.dart';
 
@@ -24,6 +25,15 @@ class AccountScreen extends ConsumerStatefulWidget {
 class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool _busy = false;
 
+  /// Signed in with Google only: the vault PIN stands in for the password.
+  bool get _google {
+    try {
+      return ref.read(authServiceProvider).isGoogleOnly;
+    } catch (_) {
+      return false; // auth not ready (e.g. tests)
+    }
+  }
+
   void _toast(String m) =>
       ScaffoldMessenger.of(context).showToast(SnackBar(content: Text(m)));
 
@@ -32,15 +42,20 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Future<void> _changePassword() async {
     final r = await showDialog<({String current, String next})>(
       context: context,
-      builder: (_) => const _ChangePasswordDialog(),
+      builder: (_) => _ChangePasswordDialog(google: _google),
     );
     if (r == null) return;
     setState(() => _busy = true);
     try {
       await ref
           .read(authServiceProvider)
-          .changePassword(current: r.current, next: r.next);
-      _toast('Password changed — it now unlocks your data too');
+          .changePassword(
+              current: r.current,
+              next: r.next,
+              kind: _google ? secretKindOf(r.next) : null);
+      _toast(_google
+          ? 'PIN changed — it now unlocks your data'
+          : 'Password changed — it now unlocks your data too');
     } catch (e) {
       _toast(_err(e));
     } finally {
@@ -51,7 +66,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Future<void> _newRecoveryKey() async {
     final pw = await promptText(context,
         title: 'Make a new recovery key',
-        hint: 'Your password',
+        hint: _google ? 'Your PIN' : 'Your password',
         helper: 'Your current recovery key will stop working.',
         obscure: true,
         trim: false,
@@ -71,7 +86,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Future<void> _deleteAccount() async {
     final pw = await showDialog<String>(
       context: context,
-      builder: (_) => const _DeleteAccountDialog(),
+      builder: (_) => _DeleteAccountDialog(google: _google),
     );
     if (pw == null || !mounted) return;
     setState(() => _busy = true);
@@ -144,8 +159,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             group('Security', [
               SettingsRow(
                   icon: Ph.password,
-                  title: 'Change password',
-                  sub: 'Also re-locks your encrypted data with it',
+                  title: _google ? 'Change PIN' : 'Change password',
+                  sub: _google
+                      ? 'The PIN that locks your encrypted data'
+                      : 'Also re-locks your encrypted data with it',
                   onTap: _busy ? null : _changePassword),
               SettingsRow(
                   icon: Ph.key,
@@ -195,7 +212,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 }
 
 class _ChangePasswordDialog extends StatefulWidget {
-  const _ChangePasswordDialog();
+  /// Google account: it is the vault PIN (or passphrase) being changed.
+  final bool google;
+  const _ChangePasswordDialog({this.google = false});
 
   @override
   State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
@@ -216,8 +235,11 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Change password'),
+  Widget build(BuildContext context) {
+    final g = widget.google;
+    final noun = g ? 'PIN' : 'password';
+    return AlertDialog(
+        title: Text('Change $noun'),
         content: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -225,25 +247,30 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               AuthField(
                   controller: _current,
                   icon: Ph.lockSimple,
-                  hint: 'Current password',
+                  hint: 'Current $noun',
                   obscure: true,
+                  keyboardType: g ? TextInputType.visiblePassword : null,
                   validator: (v) =>
-                      (v == null || v.isEmpty) ? 'Enter your password' : null),
+                      (v == null || v.isEmpty) ? 'Enter your $noun' : null),
               const SizedBox(height: 10),
               AuthField(
                   controller: _next,
                   icon: Ph.lockKey,
-                  hint: 'New password',
+                  hint: 'New $noun',
                   obscure: true,
-                  validator: passwordProblem),
+                  helper: g
+                      ? '6 digits, or a longer passphrase (8+ with a letter '
+                          'and a number)'
+                      : null,
+                  validator: g ? vaultSecretProblem : passwordProblem),
               const SizedBox(height: 10),
               AuthField(
                   controller: _again,
                   icon: Ph.lockKey,
-                  hint: 'New password again',
+                  hint: 'New $noun again',
                   obscure: true,
                   validator: (v) =>
-                      v != _next.text ? 'The passwords don\'t match' : null),
+                      v != _next.text ? 'They don\'t match' : null),
             ]),
           ),
         ),
@@ -261,10 +288,12 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
           ),
         ],
       );
+  }
 }
 
 class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog();
+  final bool google;
+  const _DeleteAccountDialog({this.google = false});
 
   @override
   State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
@@ -304,7 +333,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           AuthField(
               controller: _pw,
               icon: Ph.lockSimple,
-              hint: 'Your password',
+              hint: widget.google ? 'Your PIN' : 'Your password',
               obscure: true),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,

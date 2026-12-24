@@ -29,9 +29,10 @@ class AccountDetailScreen extends ConsumerWidget {
         .watch(accountsProvider)
         .where((a) => a.key == accountKey)
         .firstOrNull;
+    final aliases = ref.watch(accountAliasesProvider);
     final txns = (ref.watch(transactionsStreamProvider).valueOrNull ??
             const <Transaction>[])
-        .where((t) => (t.account ?? '').trim() == accountKey)
+        .where((t) => accountKeyOf(t, aliases) == accountKey)
         .toList()
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
 

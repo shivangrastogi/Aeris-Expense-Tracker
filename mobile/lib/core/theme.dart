@@ -203,7 +203,7 @@ class AerisCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = Padding(padding: padding, child: child);
-    return DecoratedBox(
+    final card = DecoratedBox(
       decoration:
           AerisColors.cardDecoration(context, radius: radius, color: color),
       child: onTap == null
@@ -217,7 +217,36 @@ class AerisCard extends StatelessWidget {
               ),
             ),
     );
+    return onTap == null ? card : _PressScale(child: card);
   }
+}
+
+/// A tappable card dips slightly under the finger and springs back.
+class _PressScale extends StatefulWidget {
+  final Widget child;
+  const _PressScale({required this.child});
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _down = false;
+  void _set(bool v) {
+    if (_down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _set(true),
+        onPointerUp: (_) => _set(false),
+        onPointerCancel: (_) => _set(false),
+        child: AnimatedScale(
+          scale: _down ? 0.98 : 1,
+          duration: const Duration(milliseconds: 110),
+          curve: Curves.easeOut,
+          child: widget.child,
+        ),
+      );
 }
 
 /// Small caps section label ("MONEY", "TOOLS") used above grouped lists.

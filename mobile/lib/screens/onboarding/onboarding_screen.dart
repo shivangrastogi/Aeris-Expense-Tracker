@@ -189,6 +189,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                     action: _sms == _Result.on ? null : 'Allow SMS access',
                     onAction: _askSms,
                     result: _sms,
+                    skipLabel: 'Not now, I will add expenses myself',
                     onText: 'SMS reading is on',
                     deniedText: 'Not allowed. You can turn it on later in '
                         'Settings → SMS auto-import.',
@@ -326,6 +327,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     String deniedText = '',
     Widget? illustration,
     Widget? child,
+    String? skipLabel,
   }) {
     final tk = context.tk;
     return SingleChildScrollView(
@@ -394,6 +396,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 },
               ),
             ),
+            // A clear way to say no: AERIS works without it.
+            if (skipLabel != null && result != _Result.on)
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: _next,
+                  style: TextButton.styleFrom(
+                      foregroundColor: tk.t2,
+                      minimumSize: const Size(48, 48)),
+                  child: Text(skipLabel),
+                ),
+              ),
           ],
         ],
       ),

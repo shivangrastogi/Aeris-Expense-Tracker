@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/town_catalog.dart';
 import '../providers/village_provider.dart';
 
-/// Aeris Town, drawn in code: a calm night city on a dark isometric grid —
+/// Rewards, drawn in code: a calm night city on a dark isometric grid —
 /// slate walls tinted by each building's colour, lit windows, roofs that
 /// grow with the level. Shared by the full town screen, the hub preview and
 /// the shop icons, so the town looks the same everywhere (no emoji, which

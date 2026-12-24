@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/routes.dart';
 import '../../models/category.dart';
 import '../../models/transaction.dart';
 import '../../providers/auth_provider.dart';
@@ -180,10 +181,16 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _understand(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Say or type what happened',
                   hintText: 'e.g. spent 200 on chai yesterday',
-                  prefixIcon: Icon(Ph.lightning),
+                  prefixIcon: const Icon(Ph.lightning),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Ph.microphone),
+                    tooltip: 'Speak instead',
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.voice),
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -191,7 +198,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Tip: tap the 🎤 on your keyboard to speak it.',
+                      'Type it like you would say it.',
                       style: TextStyle(
                           fontSize: 12, color: scheme.onSurfaceVariant),
                     ),
@@ -199,7 +206,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                   FilledButton.tonalIcon(
                     onPressed: _understand,
                     icon: const Icon(Ph.sparkle, size: 18),
-                    label: const Text('Understand'),
+                    label: const Text('Continue'),
                   ),
                 ],
               ),
@@ -214,12 +221,29 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                       Icon(Ph.waveform,
                           size: 40, color: scheme.onSurfaceVariant),
                       const SizedBox(height: 10),
-                      Text(
-                        'Try: "paid 1200 to amazon for shopping"\n'
-                        '"got 5000 salary"  ·  "petrol 2000 yesterday"',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 12, color: scheme.onSurfaceVariant),
+                      Text('Tap an example to try it',
+                          style: TextStyle(
+                              fontSize: 12, color: scheme.onSurfaceVariant)),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final ex in const [
+                            'paid 1200 to amazon for shopping',
+                            'got 5000 salary',
+                            'petrol 2000 yesterday',
+                            '300 milk',
+                          ])
+                            ActionChip(
+                              label: Text(ex),
+                              onPressed: () {
+                                _sentence.text = ex;
+                                _understand();
+                              },
+                            ),
+                        ],
                       ),
                     ],
                   ),

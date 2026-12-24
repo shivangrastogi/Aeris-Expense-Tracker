@@ -96,7 +96,7 @@ class NotificationService {
     await _plugin.zonedSchedule(
       1002,
       'Your daily AERIS reward 🎁',
-      'Check in now to claim today\'s Aura and keep your streak alive!',
+      'Check in now to claim today\'s points and keep your streak alive!',
       _nextTimeOfDay(hour),
       _details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

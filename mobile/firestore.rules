@@ -38,22 +38,22 @@ service cloud.firestore {
             && encOk(request.resource.data, 800000);
       }
 
-      // Everything else (transactions, budgets, goals, loans, subscriptions,
-      // split_groups, categories, processed_sms, blocked_senders, usage,
-      // meta, security/keys …): small encrypted records.
+      // Supported collections include legacy records and metadata that
+      // do not use the encrypted payload field.
       match /{coll}/{id} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
+            && coll in ['transactions', 'budgets', 'goals', 'loans',
+                        'subscriptions', 'split_groups', 'categories',
+                        'processed_sms', 'blocked_senders', 'usage',
+                        'meta', 'security']
             && fewKeys(request.resource.data)
             && encOk(request.resource.data, 100000);
       }
 
-      // Any deeper nesting under a user: owner only, same limits.
-      match /{coll}/{id}/{rest=**} {
+      // Keep existing nested data readable and removable by its owner.
+      match /{coll}/{id}/{childColl}/{childId}/{rest=**} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid)
-            && fewKeys(request.resource.data)
-            && encOk(request.resource.data, 100000);
       }
     }
   }

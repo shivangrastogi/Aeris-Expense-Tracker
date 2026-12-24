@@ -80,7 +80,7 @@ class _ReportCardState extends ConsumerState<ReportCardScreen> {
     final c = ref.watch(reportCardProvider(_month));
     return Scaffold(
       appBar: AppBar(
-        title: Text('${_names[_month.month]} report card'),
+        title: const Text('Monthly report'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),

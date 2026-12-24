@@ -7,7 +7,7 @@ Transaction _t(double amount, bool credit, {String? settles}) => Transaction(
       amount: amount,
       direction: credit ? TxnDirection.credit : TxnDirection.debit,
       timestamp: DateTime.now(),
-      categoryId: 'transfer',
+      categoryId: settles == null ? 'food' : 'transfer',
       merchant: 'Rahul',
       settles: settles,
     );
@@ -24,6 +24,17 @@ void main() {
     expect(_t(2000, true).linkKind, isNull);
     expect(_t(2000, true, settles: '${repay}l1').loanId, 'l1');
     expect(_t(2000, true, settles: 'bill1').loanId, isNull);
+  });
+
+  test('money out filed under Transfer is not an expense', () {
+    final out = Transaction(
+        id: 'a',
+        amount: 900,
+        direction: TxnDirection.debit,
+        timestamp: DateTime.now(),
+        categoryId: 'transfer');
+    expect(out.isSpend, isFalse);
+    expect(out.linkKind, 'Transfer');
   });
 
   test('lending and partial paybacks are neither spend nor income', () {

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'core/tokens.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -43,9 +45,8 @@ Future<void> main() async {
   ));
   // Opt into the display's highest refresh rate (120Hz where available).
   // No-op / throws on platforms without the API — safe to ignore.
-  try {
-    await FlutterDisplayMode.setHighRefreshRate();
-  } catch (_) {}
+  // (Re-applied after the first frame by the app itself, so don't wait.)
+  unawaited(FlutterDisplayMode.setHighRefreshRate().catchError((_) {}));
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
@@ -57,7 +58,7 @@ Future<void> main() async {
   // release builds. Debug runs keep reporting off so dev noise stays local.
   try {
     final crash = FirebaseCrashlytics.instance;
-    await crash.setCrashlyticsCollectionEnabled(!kDebugMode);
+    unawaited(crash.setCrashlyticsCollectionEnabled(!kDebugMode));
     FlutterError.onError = crash.recordFlutterFatalError;
     PlatformDispatcher.instance.onError = (error, stack) {
       crash.recordError(error, stack, fatal: true);
@@ -87,5 +88,6 @@ Future<void> main() async {
     final code = prefs.getString('currency_code');
     if (code != null) kCurrency = Currencies.byCode(code);
   } catch (_) {}
+  Intro.begin();
   runApp(const ProviderScope(child: AerisExpenseApp()));
 }

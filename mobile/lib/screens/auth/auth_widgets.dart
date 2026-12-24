@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme.dart';
 import '../../widgets/ds.dart';
@@ -220,6 +221,62 @@ class AuthPrimaryButton extends StatelessWidget {
                 ],
               )
             : Text(label),
+      ),
+    );
+  }
+}
+
+// ── "or" divider + Continue with Google ──────────────────────────────────────
+class AuthOrDivider extends StatelessWidget {
+  const AuthOrDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tk = context.tk;
+    return Row(children: [
+      Expanded(child: Divider(color: tk.hair)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Text('or', style: Ts.label.copyWith(color: tk.t2)),
+      ),
+      Expanded(child: Divider(color: tk.hair)),
+    ]);
+  }
+}
+
+class AuthGoogleButton extends StatelessWidget {
+  final bool busy;
+  final VoidCallback? onPressed;
+  const AuthGoogleButton({super.key, required this.busy, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    // Google's own button style: the four-colour "G", light = white with a
+    // grey outline, dark = near-black with a grey outline.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F);
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton(
+        onPressed: busy ? null : onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor:
+              dark ? const Color(0xFF131314) : const Color(0xFFFFFFFF),
+          foregroundColor: fg,
+          disabledBackgroundColor:
+              dark ? const Color(0xFF131314) : const Color(0xFFFFFFFF),
+          side: BorderSide(
+              color: dark ? const Color(0xFF8E918F) : const Color(0xFF747775)),
+          shape: const StadiumBorder(),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SvgPicture.asset('assets/icons/google_g.svg', width: 20, height: 20),
+          const SizedBox(width: 12),
+          Text('Continue with Google',
+              style: TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.w500, color: fg)),
+        ]),
       ),
     );
   }

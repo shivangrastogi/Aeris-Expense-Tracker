@@ -52,6 +52,36 @@ const unassignedAccount = 'unassigned';
 String accountLabel(String key) =>
     key == unassignedAccount ? 'Unassigned' : 'A/C ••$key';
 
+/// Banks print the same account with a different number of digits ("XX268"
+/// in one SMS, "XX1268" in another). A key that is 3+ digits and is the end of
+/// a longer key is that same account: map every key to the longest one.
+Map<String, String> accountAliases(Iterable<String?> keys) {
+  final all = <String>{
+    for (final k in keys)
+      if (k != null && k.trim().isNotEmpty) k.trim()
+  }.toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  final out = <String, String>{};
+  for (final k in all) {
+    out[k] = all.firstWhere(
+        (c) => c.length > k.length && k.length >= 3 && c.endsWith(k),
+        orElse: () => k);
+  }
+  return out;
+}
+
+/// The account a transaction belongs to, after merging look-alike numbers.
+String accountKeyOf(Transaction t, Map<String, String> aliases) {
+  final raw = t.account?.trim() ?? '';
+  if (raw.isEmpty) return unassignedAccount;
+  return aliases[raw] ?? raw;
+}
+
+final accountAliasesProvider = Provider<Map<String, String>>((ref) {
+  final txns = ref.watch(transactionsStreamProvider).valueOrNull ?? const [];
+  return accountAliases(txns.map((t) => t.account));
+});
+
 /// Encrypted per-account opening balances, streamed from Firestore.
 final openingBalancesProvider = StreamProvider<Map<String, double>>((ref) {
   final uid = ref.watch(currentUserIdProvider);
@@ -77,11 +107,15 @@ List<AccountSummary> summarizeAccounts(
   final count = <String, int>{};
   final last = <String, DateTime>{};
   final byAccount = <String, List<Transaction>>{};
+  final aliases = accountAliases(txns.map((t) => t.account));
+  // A balance or nickname saved under a shorter number still applies.
+  opening = {
+    for (final e in opening.entries) aliases[e.key] ?? e.key: e.value
+  };
+  names = {for (final e in names.entries) aliases[e.key] ?? e.key: e.value};
 
   for (final t in txns) {
-    final k = (t.account == null || t.account!.trim().isEmpty)
-        ? unassignedAccount
-        : t.account!.trim();
+    final k = accountKeyOf(t, aliases);
     if (t.isCredit) {
       received[k] = (received[k] ?? 0) + t.amount;
     } else {

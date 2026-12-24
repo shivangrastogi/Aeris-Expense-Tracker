@@ -97,7 +97,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Ask Aeris', style: Ts.title.copyWith(color: tk.t1)),
+                Text('Ask AERIS', style: Ts.title.copyWith(color: tk.t1)),
                 Row(children: [
                   Icon(PhFill.lockSimple, size: 11, color: tk.t2),
                   const SizedBox(width: 4),

@@ -17,8 +17,9 @@ plugins {
 //   keyPassword=…
 //   keyAlias=upload
 //   storeFile=/absolute/path/to/upload-keystore.jks
-// Without that file, release builds fall back to the debug key so local
-// `flutter build apk --release` still works — but those can't go to Play.
+// The verification workflow opts into debug signing for its build check.
+val allowDebugReleaseSigning = providers.gradleProperty("AERIS_ALLOW_DEBUG_RELEASE_SIGNING")
+    .map { it == "true" }.orElse(false)
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -45,8 +46,8 @@ android {
         applicationId = "com.aeris.expense"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
         multiDexEnabled = true
     }
 
@@ -63,10 +64,11 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists())
-                signingConfigs.getByName("release")
-            else
+            signingConfig = if (allowDebugReleaseSigning.get())
                 signingConfigs.getByName("debug")
+            else if (keystorePropertiesFile.exists())
+                signingConfigs.getByName("release")
+            else null
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -75,6 +77,20 @@ android {
             )
         }
     }
+}
+
+val verifyReleaseSigning by tasks.registering {
+    doLast {
+        if (!keystorePropertiesFile.isFile && !allowDebugReleaseSigning.get()) {
+            throw GradleException(
+                "Release signing requires android/key.properties and an upload keystore."
+            )
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "preReleaseBuild") dependsOn(verifyReleaseSigning)
 }
 
 flutter {

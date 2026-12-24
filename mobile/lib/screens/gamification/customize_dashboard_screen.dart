@@ -8,7 +8,7 @@ import '../../widgets/ds.dart';
 /// Card ids that the Home screen honours for show/hide (see the
 /// `kHomeCard*` constants in home_screen.dart).
 const dashboardCards = <(String, String)>[
-  ('momentum', 'Momentum — savings, streak, goal'),
+  ('momentum', 'Savings, streak & goal'),
   ('balances', 'Bank balances & card bills'),
   ('categories', 'Top spending categories'),
   ('forecast', 'Month-end forecast'),

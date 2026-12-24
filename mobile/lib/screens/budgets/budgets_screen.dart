@@ -70,7 +70,7 @@ class BudgetsScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerLeft,
-                child: TonalButton('Suggest caps from my spending',
+                child: TonalButton('Suggest budgets for me',
                     icon: Ph.sparkle,
                     height: 40,
                     onPressed: () => _autoSuggest(context, ref)),
@@ -241,17 +241,42 @@ class BudgetsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Expanded(child: Overline('Total monthly budget', color: onHero)),
+            Expanded(child: Overline('Monthly budget', color: onHero)),
             if (cap > 0) ...[
-              pillBtn(PhBold.x, 'Remove', () {
-                final uid = ref.read(currentUserIdProvider);
-                if (uid != null) {
-                  ref
-                      .read(firestoreServiceProvider)
-                      .deleteBudget(uid, Budget.totalId);
-                }
-              }),
-              const SizedBox(width: 6),
+              // Edit stays one tap; the destructive action lives in a menu
+              // and asks first.
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                icon: Icon(Ph.dotsThree, color: onHero),
+                onSelected: (_) async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (d) => AlertDialog(
+                      title: const Text('Remove monthly budget?'),
+                      content: const Text(
+                          'Your category caps stay. Only the overall limit goes.'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(d, false),
+                            child: const Text('Cancel')),
+                        FilledButton(
+                            onPressed: () => Navigator.pop(d, true),
+                            child: const Text('Remove')),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  final uid = ref.read(currentUserIdProvider);
+                  if (uid != null) {
+                    ref
+                        .read(firestoreServiceProvider)
+                        .deleteBudget(uid, Budget.totalId);
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'remove', child: Text('Remove monthly budget')),
+                ],
+              ),
             ],
             // Edit the stored cap, never the rolled-over figure.
             pillBtn(cap > 0 ? PhBold.pencilSimple : PhBold.plus,

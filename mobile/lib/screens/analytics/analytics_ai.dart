@@ -57,7 +57,7 @@ class _AITabState extends ConsumerState<_AITab> {
               onTap: () => setState(() => _insightIdx++),
             ).animate().fadeIn(duration: Mo.standard),
             const SizedBox(height: 12),
-            TonalButton('Ask Aeris a question',
+            TonalButton('Ask AERIS a question',
                 icon: Ph.sparkle,
                 onPressed: () =>
                     Navigator.pushNamed(context, AppRoutes.assistant)),

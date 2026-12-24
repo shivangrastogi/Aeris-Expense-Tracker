@@ -43,7 +43,7 @@ class TransactionTile extends StatelessWidget {
       if (app != null) app,
       if (app == null && txn.account != null) '••${txn.account}',
     ].join(' · ');
-    final tile = txn.isSettlement || txn.selfTransfer
+    final tile = txn.isInternal
         ? CatTile(
             color: tk.acc,
             icon: txn.isSettlement ? Ph.handCoins : Ph.arrowsLeftRight)
@@ -70,8 +70,9 @@ class TransactionTile extends StatelessWidget {
               : const SizedBox.shrink(),
         ),
         sub: details,
-        // One even line per row; large text sizes may wrap to two.
-        subMaxLines: MediaQuery.textScalerOf(context).scale(1) > 1.15 ? 2 : 1,
+        // Never cut the source off ("Google …"): wrap to a second line when the
+        // amount and Review pill leave too little room.
+        subMaxLines: 2,
         onTap: onTap ??
             () {
               // Tablet list–detail: open in the side pane instead.
@@ -92,7 +93,8 @@ class TransactionTile extends StatelessWidget {
               MoneyText(
                 txn.amount,
                 credit: txn.isCredit,
-                color: txn.isCredit ? tk.ok : tk.t1,
+                // Money moved between your own accounts isn't a gain.
+                color: txn.isCredit && !txn.isInternal ? tk.ok : tk.t1,
               ),
             if (!txn.reviewed) ...[
               const SizedBox(height: 3),

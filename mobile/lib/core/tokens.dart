@@ -243,6 +243,21 @@ class Mo {
   static const enter = Duration(milliseconds: 300);
   static const exit = Duration(milliseconds: 200);
   static const press = Duration(milliseconds: 100);
-  static const countUp = Duration(milliseconds: 600);
-  static const fill = Duration(milliseconds: 600);
+  // Count-ups and bar fills play only when the app is freshly opened; after
+  // that numbers simply appear (calmer, and faster to use).
+  static Duration get countUp =>
+      Intro.active ? const Duration(milliseconds: 600) : Duration.zero;
+  static Duration get fill =>
+      Intro.active ? const Duration(milliseconds: 600) : Duration.zero;
+}
+
+/// True for the first few seconds after a cold start. Entrance animations
+/// check this, so they play once when the app opens and never again.
+class Intro {
+  Intro._();
+  static DateTime? _start;
+  static void begin() => _start ??= DateTime.now();
+  static bool get active =>
+      _start != null &&
+      DateTime.now().difference(_start!) < const Duration(seconds: 4);
 }

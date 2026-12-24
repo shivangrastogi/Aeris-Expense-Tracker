@@ -53,7 +53,7 @@ class WidgetsScreen extends ConsumerWidget {
       _Def('Streak', '4×2', 4, 2, (c) => _StreakW(m), 'AerisStreakWidgetProvider'),
       _Def('Month spend', '2×2', 2, 2, (c) => _SpentW(m), 'AerisSpentWidgetProvider'),
       _Def('Budget ring', '2×2', 2, 2, (c) => _BudgetW(m), 'AerisBudgetWidgetProvider'),
-      _Def('Aeris Town', '2×2', 2, 2, (c) => _TownW(m), 'AerisVillageWidgetProvider'),
+      _Def('Rewards', '2×2', 2, 2, (c) => _TownW(m), 'AerisVillageWidgetProvider'),
       _Def('Quick capture', '4×1', 4, 1, (c) => const _QuickW(), 'AerisQuickWidgetProvider'),
       _Def('Today', '1×1', 1, 1, (c) => _TodayW(m), 'AerisTodayWidgetProvider'),
       _Def('Streak mini', '2×1', 2, 1, (c) => _StreakMiniW(m), 'AerisStreakMiniWidgetProvider'),
@@ -419,15 +419,15 @@ class _TownW extends StatelessWidget {
     final w = _W.of(context);
     return _Shell(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _label(context, 'Aeris Town'),
+        _label(context, 'Rewards'),
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text('Level ${m.town}', style: TextStyle(color: w.text, fontSize: 22, fontWeight: FontWeight.w600)),
           ),
         ),
-        Text('${m.aura} Aura', style: TextStyle(color: w.accent, fontSize: 13, fontWeight: FontWeight.w600)),
-        Text(m.checkedIn ? 'Spend Aura to grow your town' : 'Check in today for Aura',
+        Text('${m.aura} points', style: TextStyle(color: w.accent, fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(m.checkedIn ? 'Spend points to grow your town' : 'Check in today for points',
             maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: w.muted, fontSize: 11)),
       ]),
     );

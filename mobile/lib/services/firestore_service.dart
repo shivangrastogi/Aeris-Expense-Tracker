@@ -610,7 +610,10 @@ class FirestoreService {
     final user = _db.collection('users').doc(uid);
     for (final name in _userCollections) {
       while (true) {
-        final page = await user.collection(name).limit(400).get();
+        final page = await user
+            .collection(name)
+            .limit(400)
+            .get(const GetOptions(source: Source.server));
         if (page.docs.isEmpty) break;
         final batch = _db.batch();
         for (final d in page.docs) {

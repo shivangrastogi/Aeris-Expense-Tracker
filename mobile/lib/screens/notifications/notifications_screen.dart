@@ -199,8 +199,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             : 'Keep your $streak-day streak',
         body: checkedIn
             ? 'Nice work — see you tomorrow to keep it lit.'
-            : 'Check in today to claim your Aura.',
-        action: 'Open Aeris World',
+            : 'Check in today to claim your points.',
+        action: 'Open Rewards',
         route: AppRoutes.aerisWorld,
         type: 'reward',
       ));

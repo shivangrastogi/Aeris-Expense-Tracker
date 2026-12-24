@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme.dart';
+import '../../core/tab_request.dart';
 import '../../models/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/gamification_provider.dart';
@@ -12,6 +13,7 @@ import '../../services/sync_outbox.dart';
 import '../../utils/formatters.dart';
 import '../../providers/privacy_provider.dart';
 import '../../widgets/ds.dart';
+import '../../widgets/import_past_sms_sheet.dart';
 import '../../widgets/income_text.dart';
 import '../../providers/income_lock_provider.dart';
 
@@ -69,7 +71,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 32 + NavClearance.of(context)),
                 children: [
                   _ProfileCard(profile: profile, g: g),
                   if (pendingCount > 0) ...[
@@ -108,6 +110,11 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 18),
                   group('Tools', [
                     SettingsRow(
+                        icon: Ph.clockCounterClockwise,
+                        title: 'Import older bank messages',
+                        sub: 'Bring in past SMS alerts',
+                        onTap: () => showImportPastSmsSheet(context)),
+                    SettingsRow(
                         icon: Ph.fileArrowUp,
                         title: 'Import bank statement',
                         onTap: () => go(AppRoutes.importStatement)),
@@ -133,15 +140,15 @@ class ProfileScreen extends ConsumerWidget {
                   group('You', [
                     SettingsRow(
                         icon: Ph.exam,
-                        title: 'Report card',
+                        title: 'Monthly report',
                         onTap: () => go(AppRoutes.reportCard)),
                     SettingsRow(
                         icon: Ph.play,
-                        title: 'Monthly Wrapped',
+                        title: 'Monthly review',
                         onTap: () => go(AppRoutes.wrapped)),
                     SettingsRow(
                         icon: Ph.globeHemisphereEast,
-                        title: 'Aeris World',
+                        title: 'Rewards',
                         sub: 'Your town grows as you save',
                         onTap: () => go(AppRoutes.aerisWorld)),
                   ]),
@@ -265,7 +272,7 @@ class _ProfileCard extends StatelessWidget {
                   onTap: () =>
                       Navigator.pushNamed(context, AppRoutes.aerisWorld),
                   child: StatusPill(
-                    'Level ${g.level} · ${_fmtAura(g.available)} Aura',
+                    'Level ${g.level} · ${_fmtAura(g.available)} points',
                     icon: Ph.trendUp,
                     tone: Tone.accent,
                   ),

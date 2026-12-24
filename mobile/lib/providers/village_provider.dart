@@ -81,7 +81,7 @@ class VillageState {
     return math.min(0.5, n * 0.05);
   }
 
-  /// Aura sitting in building [id] right now (before multipliers). Holds at
+  /// points sitting in building [id] right now (before multipliers). Holds at
   /// most one day of production.
   int stored(String id, int now) {
     final b = buildings[id];
@@ -244,7 +244,7 @@ class VillageNotifier extends StateNotifier<VillageState> {
     }
     if (state.buildings.values.any((b) => b.col == col && b.row == row)) return 'Tile taken';
     if (state.freeBuilders(now) <= 0) return 'All builders are busy';
-    if (ref.read(gamificationProvider).available < def.baseCost) return 'Not enough Aura';
+    if (ref.read(gamificationProvider).available < def.baseCost) return 'Not enough points';
     return null;
   }
 
@@ -252,7 +252,7 @@ class VillageNotifier extends StateNotifier<VillageState> {
     final err = canPlace(type, col, row);
     if (err != null) return err;
     final def = TownCatalog.byId(type);
-    if (!ref.read(gamificationProvider.notifier).spendAura(def.baseCost)) return 'Not enough Aura';
+    if (!ref.read(gamificationProvider.notifier).spendAura(def.baseCost)) return 'Not enough points';
     final id = 'b$_now';
     _commit(state.copyWith(buildings: {
       ...state.buildings,
@@ -272,7 +272,7 @@ class VillageNotifier extends StateNotifier<VillageState> {
     }
     if (state.freeBuilders(_now) <= 0) return 'All builders are busy';
     final cost = def.upgradeCost(b.lvl);
-    if (!ref.read(gamificationProvider.notifier).spendAura(cost)) return 'Need $cost Aura';
+    if (!ref.read(gamificationProvider.notifier).spendAura(cost)) return 'Need $cost points';
     // Bank what it made so far before the upgrade pauses production.
     _collectInto(id);
     _commit(state.copyWith(buildings: {
@@ -317,7 +317,7 @@ class VillageNotifier extends StateNotifier<VillageState> {
     return amount;
   }
 
-  /// Collect everything ready. Returns the Aura gained.
+  /// Collect everything ready. Returns the points gained.
   int collectAll() {
     var total = 0;
     for (final id in state.buildings.keys.toList()) {

@@ -43,6 +43,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Override for store screenshots: AERIS_SHOT_W/H (logical px) and AERIS_SHOT_DPR.
+double _env(String k, double d) =>
+    double.tryParse(Platform.environment[k] ?? '') ?? d;
+final _shotW = _env('AERIS_SHOT_W', 390);
+final _shotH = _env('AERIS_SHOT_H', 844);
+final _shotDpr = _env('AERIS_SHOT_DPR', 2);
+
 final _outDir = Platform.environment['AERIS_SHOTS_DIR'] ??
     '${Directory.current.path}/tool/shots';
 
@@ -189,8 +196,8 @@ Future<void> _app(WidgetTester tester,
       currentUserIdProvider.overrideWithValue('u1'),
       userProfileProvider.overrideWith((ref) async => UserProfile(
             uid: 'u1',
-            email: 'shivang@example.com',
-            displayName: 'Shivang Rastogi',
+            email: 'aarav@example.com',
+            displayName: 'Aarav Mehta',
             createdAt: DateTime(2026, 1, 1),
             monthlyIncome: 85000,
           )),
@@ -331,14 +338,19 @@ void main() {
   });
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({'onboarded': true});
+    SharedPreferences.setMockInitialValues({
+      'onboarded': true,
+      'fab_hint_seen': true,
+      // Store screenshots: show real content, not the first-run checklist.
+      if (Platform.environment['AERIS_STORE'] == '1') 'setup_card_hidden': true,
+    });
     debugDisableShadows = false;
   });
   tearDown(() => debugDisableShadows = true);
 
   Future<void> phone(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
-    tester.view.devicePixelRatio = 2.0;
+    tester.view.physicalSize = Size(_shotW * _shotDpr, _shotH * _shotDpr);
+    tester.view.devicePixelRatio = _shotDpr;
     addTearDown(tester.view.reset);
   }
 
@@ -580,6 +592,9 @@ void main() {
     'bills': AppRoutes.bills,
     'net_worth': AppRoutes.netWorth,
     'report_card': AppRoutes.reportCard,
+    'help': AppRoutes.help,
+    'add': AppRoutes.addTxn,
+    'customize_home': AppRoutes.customizeHome,
   };
   for (final e in routes.entries) {
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
